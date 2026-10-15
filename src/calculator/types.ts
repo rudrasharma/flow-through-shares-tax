@@ -9,12 +9,36 @@ export interface ProvinceInfo {
 
 export type ExplorationCreditType = 'critical_mineral' | 'standard_mineral' | 'none';
 
+export interface ReinvestmentRound {
+  roundNumber: number; // 1 = initial, 2 = month 2 reinvestment, etc.
+  monthLabel: string; // e.g. "Month 1 (Initial)", "Month 2 (Reinvested)"
+  purchaseAmount: number;
+  grossLiquidityProceeds: number;
+  feesPayable: number;
+  netProceedsAvailable: number;
+}
+
+export interface ReinvestmentSummary {
+  totalRounds: number;
+  initialCashInjected: number; // Only what investor wired in Month 1
+  totalCumulativePurchase: number; // Sum of all flow-through shares bought across rounds
+  totalCumulativeGrossProceeds: number; // Sum of all liquidity sales
+  totalCumulativeFees: number; // Sum of all dealer/legal fees
+  finalCashReturnedToInvestor: number; // Cash returned after the final round
+  rounds: ReinvestmentRound[];
+}
+
 export interface CalculatorInputs {
   estimatedIncome: number;
   province: ProvinceCode;
-  purchaseAmount: number; // AA
+  purchaseAmount: number; // AA (Initial capital committed in Month 1)
   creditType: ExplorationCreditType;
   
+  // Monthly Reinvestment Compounding (Tranche Rollover)
+  enableReinvestment?: boolean;
+  reinvestmentRounds?: number; // Total rounds including initial (e.g. 2 = Initial + 1 next-month reinvestment, up to 4)
+  reinvestGrossProceeds?: boolean; // true = reinvest gross liquidity proceeds (e.g. $6,667 on $10k), false = reinvest net of fees
+
   // Retroactive Tax Recovery
   enableRetroactive?: boolean;
   incomeYearMinus1?: number; // 2025
@@ -71,15 +95,16 @@ export interface CarryBackDetails {
 
 export interface FlowThroughOutputs {
   // Inputs reflected
-  purchaseAmount: number; // AA
+  purchaseAmount: number; // Total effective flow-through purchase (cumulative across rounds if reinvested)
+  initialCapitalCommitted: number; // Initial cash put in by the user in Month 1
   estimatedIncome: number;
   province: ProvinceCode;
 
   // Step 2: Sale & Outlay
-  liquidityProceeds: number; // BB
-  feesPayable: number; // CC
-  netCashProceeds: number; // BB - CC
-  netCashOutlay: number; // AA - (BB - CC)
+  liquidityProceeds: number; // BB (Total gross proceeds across rounds)
+  feesPayable: number; // CC (Total fees across rounds)
+  netCashProceeds: number; // Final cash returned to investor's bank account
+  netCashOutlay: number; // True out-of-pocket cash cost = initialCapitalCommitted - netCashProceeds
 
   // Marginal Tax Profile
   federalMarginalRate: number; // e.g. 0.33
@@ -110,4 +135,7 @@ export interface FlowThroughOutputs {
   
   // Retroactive tax recovery details
   carryBackDetails?: CarryBackDetails;
+
+  // Monthly reinvestment compounding details
+  reinvestmentDetails?: ReinvestmentSummary;
 }

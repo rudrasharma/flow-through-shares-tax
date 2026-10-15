@@ -1,19 +1,21 @@
 import React from 'react';
 import { FlowThroughOutputs } from '../calculator/types';
-import { Clock, ShieldCheck, CheckCircle2, DollarSign, ArrowRight, AlertCircle } from 'lucide-react';
+import { Clock, ShieldCheck, CheckCircle2, DollarSign, ArrowRight, AlertCircle, Repeat } from 'lucide-react';
 
 interface CapitalTiedUpTimelineProps {
   outputs: FlowThroughOutputs;
 }
 
 export const CapitalTiedUpTimeline: React.FC<CapitalTiedUpTimelineProps> = ({ outputs }) => {
-  const purchase = Math.round(outputs.purchaseAmount);
+  const reInv = outputs.reinvestmentDetails;
+  const initialCash = Math.round(outputs.initialCapitalCommitted);
+  const totalPurchase = Math.round(outputs.purchaseAmount);
   const netProceeds = Math.round(outputs.netCashProceeds);
   const netFloat = Math.round(outputs.netCashOutlay);
   const year1CashProfit = Math.round(outputs.profit2026);
   const overallProfit = Math.round(outputs.overallProfit);
   const year2Tax = Math.round(outputs.taxOnItcInclusion2027);
-  const floatPercent = ((outputs.netCashOutlay / outputs.purchaseAmount) * 100).toFixed(0);
+  const floatPercent = ((outputs.netCashOutlay / outputs.initialCapitalCommitted) * 100).toFixed(0);
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl">
@@ -25,7 +27,9 @@ export const CapitalTiedUpTimeline: React.FC<CapitalTiedUpTimelineProps> = ({ ou
             <h3 className="text-base sm:text-lg font-bold text-white">How Long Is Your Cash Tied Up?</h3>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            Your full investment is only locked for 5 business days, not years.
+            {reInv
+              ? `Your liquidity proceeds are held & reinvested across ${reInv.totalRounds} monthly tranches to multiply your tax write-offs.`
+              : 'Your full investment is only locked for 5 business days, not years.'}
           </p>
         </div>
 
@@ -42,27 +46,52 @@ export const CapitalTiedUpTimeline: React.FC<CapitalTiedUpTimelineProps> = ({ ou
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-500/20">
-                Phase 1: ~5 Days
+                {reInv ? `Phase 1: ${reInv.totalRounds} Months` : 'Phase 1: ~5 Days'}
               </span>
-              <span className="text-xs font-mono text-slate-500">Day 1 – 5</span>
+              <span className="text-xs font-mono text-slate-500">
+                {reInv ? `Months 1–${reInv.totalRounds}` : 'Day 1 – 5'}
+              </span>
             </div>
 
             <div>
-              <div className="text-xs text-slate-400 font-medium">100% Capital Tied Up</div>
-              <div className="text-2xl sm:text-3xl font-extrabold font-mono text-white mt-1">
-                ${purchase.toLocaleString()}
+              <div className="text-xs text-slate-400 font-medium">
+                {reInv ? 'Initial Capital Reinvested' : '100% Capital Tied Up'}
               </div>
+              <div className="text-2xl sm:text-3xl font-extrabold font-mono text-white mt-1">
+                ${initialCash.toLocaleString()}
+              </div>
+              {reInv && (
+                <div className="text-[11px] text-indigo-400 font-medium mt-0.5">
+                  Compounds into ${totalPurchase.toLocaleString()} of shares
+                </div>
+              )}
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              You wire the subscription amount to buy the shares. The shares are issued and immediately sold to the pre-arranged liquidity buyer.
+              {reInv ? (
+                <>
+                  You wire <strong>${initialCash.toLocaleString()}</strong> in Month 1. Instead of returning the{' '}
+                  <strong>${Math.round(reInv.rounds[0].grossLiquidityProceeds).toLocaleString()}</strong> liquidity proceeds right away, the dealer holds and reinvests it into the next month's tranche.
+                </>
+              ) : (
+                'You wire the subscription amount to buy the shares. The shares are issued and immediately sold to the pre-arranged liquidity buyer.'
+              )}
             </p>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-900 flex items-center justify-between text-xs text-slate-500">
             <span className="flex items-center gap-1 text-slate-400">
-              <DollarSign className="w-3.5 h-3.5 text-amber-400" />
-              Full investment wire
+              {reInv ? (
+                <>
+                  <Repeat className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>{reInv.totalRounds}x monthly tranches</span>
+                </>
+              ) : (
+                <>
+                  <DollarSign className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Full investment wire</span>
+                </>
+              )}
             </span>
             <ArrowRight className="w-4 h-4 text-slate-600 hidden md:block -mr-2" />
           </div>
@@ -73,9 +102,9 @@ export const CapitalTiedUpTimeline: React.FC<CapitalTiedUpTimelineProps> = ({ ou
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400 bg-blue-950/60 px-2.5 py-0.5 rounded-full border border-blue-500/20">
-                Phase 2: 4–5 Months
+                {reInv ? 'Phase 2: Post-Rollover' : 'Phase 2: 4–5 Months'}
               </span>
-              <span className="text-xs font-mono text-slate-500">Nov – April</span>
+              <span className="text-xs font-mono text-slate-500">Until April</span>
             </div>
 
             <div>
@@ -86,14 +115,24 @@ export const CapitalTiedUpTimeline: React.FC<CapitalTiedUpTimelineProps> = ({ ou
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              On <strong>Day 5</strong>, the liquidity buyer deposits <strong>${netProceeds.toLocaleString()}</strong> back to you. Only the remaining ${netFloat.toLocaleString()} is out-of-pocket until tax time.
+              {reInv ? (
+                <>
+                  After Month {reInv.totalRounds} closes, the remaining{' '}
+                  <strong>${netProceeds.toLocaleString()}</strong> liquidity cash is returned to you. Your net out-of-pocket float until tax season is{' '}
+                  <strong>${netFloat.toLocaleString()}</strong>.
+                </>
+              ) : (
+                <>
+                  On <strong>Day 5</strong>, the liquidity buyer deposits <strong>${netProceeds.toLocaleString()}</strong> back to you. Only the remaining ${netFloat.toLocaleString()} is out-of-pocket until tax time.
+                </>
+              )}
             </p>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-900 flex items-center justify-between text-xs text-slate-500">
             <span className="flex items-center gap-1 text-blue-300">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              +${netProceeds.toLocaleString()} back Day 5
+              {netProceeds >= 0 ? `+$${netProceeds.toLocaleString()} returned` : 'All proceeds reinvested'}
             </span>
             <ArrowRight className="w-4 h-4 text-slate-600 hidden md:block -mr-2" />
           </div>
@@ -145,7 +184,20 @@ export const CapitalTiedUpTimeline: React.FC<CapitalTiedUpTimelineProps> = ({ ou
       <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-slate-300">
         <AlertCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          <strong>Key Takeaway:</strong> Unlike traditional private equity or lock-in real estate, <strong>over half your investment (${netProceeds.toLocaleString()}) returns to your account within 5 business days</strong>. You only carry an out-of-pocket float of ${netFloat.toLocaleString()} through the winter until CRA tax filing in the spring.
+          {reInv ? (
+            <>
+              <strong>Key Takeaway:</strong> By holding and reinvesting your liquidity proceeds across{' '}
+              <strong>{reInv.totalRounds} monthly tranches</strong>, your single{' '}
+              <strong>${initialCash.toLocaleString()}</strong> wire generates{' '}
+              <strong>${totalPurchase.toLocaleString()}</strong> in tax deductions — unlocking{' '}
+              <strong>+${overallProfit.toLocaleString()}</strong> in final after-tax profit without wiring additional capital.
+            </>
+          ) : (
+            <>
+              <strong>Key Takeaway:</strong> Unlike traditional private equity or lock-in real estate,{' '}
+              <strong>over half your investment (${netProceeds.toLocaleString()}) returns to your account within 5 business days</strong>. You only carry an out-of-pocket float of ${netFloat.toLocaleString()} through the winter until CRA tax filing in the spring.
+            </>
+          )}
         </p>
       </div>
     </div>

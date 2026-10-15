@@ -15,13 +15,13 @@ export const Header: React.FC<HeaderProps> = ({ onReset }) => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-white tracking-tight">Flow-Through Shares Calculator</h1>
+              <h1 className="text-xl font-bold text-white tracking-tight">Canadian Tax-to-Profit Simulator</h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-900/60 text-emerald-300 border border-emerald-500/30">
-                <ShieldCheck className="w-3 h-3 mr-1" /> Canadian Tax Model
+                <ShieldCheck className="w-3 h-3 mr-1" /> Immediate-Liquidity Flow-Through
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Calculate net cash outlay, CEE & ITC tax credits, capital gains tax, and 2024 AMT
+              See how high earners legally convert their CRA tax bill into guaranteed cash returns with zero stock holding risk
             </p>
           </div>
         </div>
@@ -33,11 +33,10 @@ export const Header: React.FC<HeaderProps> = ({ onReset }) => {
             className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white border border-slate-700 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
-            Reset
+            Reset Defaults
           </button>
         </div>
       </div>
     </header>
   );
 };
-

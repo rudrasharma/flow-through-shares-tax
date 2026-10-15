@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalculatorInputs, ProvinceCode } from '../calculator/types';
-import { ChevronDown, ChevronUp, Settings2, History, HelpCircle, Sparkles, Shield, ArrowRight, TrendingUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Settings2, History, HelpCircle, Sparkles, Shield, ArrowRight, TrendingUp, Repeat } from 'lucide-react';
 
 interface WizardStepsProps {
   step: number;
@@ -169,17 +169,37 @@ export function WizardSteps({ step, inputs, onChange, onNext, onBack }: WizardSt
 
   // Step 2: Investment Amount
   if (step === 2) {
-    const presets = [25000, 50000, 105000, 200000];
+    const presets = [10000, 25000, 50000, 105000];
 
     // Calculate smart recommended range based on estimated income
     const maxRecommended = Math.max(25000, Math.round((inputs.estimatedIncome * 0.40) / 5000) * 5000);
     const minRecommended = Math.max(15000, Math.round((inputs.estimatedIncome * 0.15) / 5000) * 5000);
 
+    // Calculate live preview of reinvestment rounds if enabled
+    const liqFactor = inputs.liquidityFactor ?? 1.50;
+    const feeRate = inputs.feeRate ?? 0.102245;
+    const numRounds = inputs.enableReinvestment ? (inputs.reinvestmentRounds ?? 2) : 1;
+    const reinvestGross = inputs.reinvestGrossProceeds ?? true;
+
+    const previewRounds: { round: number; purchase: number; proceeds: number }[] = [];
+    let currAmt = inputs.purchaseAmount;
+    let totalCompoundPurchase = 0;
+
+    for (let i = 1; i <= numRounds; i++) {
+      const p = Number(currAmt.toFixed(2));
+      const gross = Number((p / liqFactor).toFixed(2));
+      const net = Number((gross - p * feeRate).toFixed(2));
+      const nextReinvest = reinvestGross ? gross : net;
+      previewRounds.push({ round: i, purchase: p, proceeds: nextReinvest });
+      totalCompoundPurchase += p;
+      currAmt = nextReinvest;
+    }
+
     return (
       <div className="max-w-xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 w-full">
         <div className="text-center space-y-1.5">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">How much do you want to invest?</h2>
-          <p className="text-slate-400 text-sm">Flow-through shares are purchased in lots and immediately sold for cash-back.</p>
+          <p className="text-slate-400 text-sm">Select your initial capital commitment and whether to compound proceeds into next month's tranche.</p>
         </div>
 
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xl">
@@ -192,7 +212,7 @@ export function WizardSteps({ step, inputs, onChange, onNext, onBack }: WizardSt
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Quick Select</label>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Quick Select Initial Capital</label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {presets.map(amount => (
                 <button
@@ -212,7 +232,7 @@ export function WizardSteps({ step, inputs, onChange, onNext, onBack }: WizardSt
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-slate-300">Or enter an exact amount:</label>
+            <label className="block text-sm font-medium text-slate-300">Or enter an exact initial amount:</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-lg">$</span>
               <input
@@ -223,6 +243,109 @@ export function WizardSteps({ step, inputs, onChange, onNext, onBack }: WizardSt
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3.5 pl-8 pr-4 text-white text-xl font-bold focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all font-mono"
               />
             </div>
+          </div>
+
+          {/* Monthly Reinvestment Rollover Section */}
+          <div className="bg-gradient-to-br from-slate-950 via-slate-950 to-indigo-950/30 border border-indigo-500/30 rounded-2xl p-4 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-indigo-300 font-semibold text-sm">
+                  <Repeat className="w-4 h-4 text-indigo-400 shrink-0" />
+                  <span>Hold & Reinvest Next Month (Compound Deductions)</span>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Instead of returning your liquidity cash-back right away, the dealer holds the proceeds and reinvests them into next month's tranche — multiplying your tax deductions from a single initial wire.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!!inputs.enableReinvestment}
+                onClick={() =>
+                  onChange({
+                    ...inputs,
+                    enableReinvestment: !inputs.enableReinvestment,
+                    reinvestmentRounds: inputs.reinvestmentRounds ?? 2,
+                    reinvestGrossProceeds: inputs.reinvestGrossProceeds ?? true,
+                  })
+                }
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  inputs.enableReinvestment ? 'bg-indigo-500' : 'bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    inputs.enableReinvestment ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {inputs.enableReinvestment && (
+              <div className="pt-3 border-t border-indigo-900/40 space-y-4 animate-in fade-in duration-200">
+                {/* Number of Tranche Months */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label className="text-xs font-medium text-slate-300">
+                    Number of Monthly Tranches:
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { rounds: 2, label: '2 Months (1 Rollover)' },
+                      { rounds: 3, label: '3 Months (2 Rollovers)' },
+                      { rounds: 4, label: '4 Months (3 Rollovers)' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.rounds}
+                        type="button"
+                        onClick={() => onChange({ ...inputs, reinvestmentRounds: opt.rounds })}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+                          (inputs.reinvestmentRounds ?? 2) === opt.rounds
+                            ? 'bg-indigo-500/20 border-indigo-400 text-indigo-200'
+                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Live Rollover Chain Visual */}
+                <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-300 flex items-center justify-between">
+                    <span>Monthly Reinvestment Chain</span>
+                    <span className="font-mono text-emerald-400">
+                      {(totalCompoundPurchase / inputs.purchaseAmount).toFixed(2)}x Tax Write-Off Multiplier
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {previewRounds.map((r, idx) => (
+                      <div key={r.round} className="flex items-center gap-2">
+                        <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                          <span className="text-[10px] text-slate-400 block">
+                            {idx === 0 ? 'Month 1 (Initial)' : `Month ${r.round} (Reinvested)`}
+                          </span>
+                          <span className="font-mono font-bold text-white">
+                            ${Math.round(r.purchase).toLocaleString()}
+                          </span>
+                        </div>
+                        {idx < previewRounds.length - 1 && (
+                          <ArrowRight className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                    <span className="text-slate-400">Total Cumulative Tax Deduction:</span>
+                    <span className="font-mono font-bold text-emerald-400 text-sm">
+                      ${Math.round(totalCompoundPurchase).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Zero Market Risk Explainer Box */}
@@ -288,7 +411,7 @@ export function WizardSteps({ step, inputs, onChange, onNext, onBack }: WizardSt
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg py-2 px-3 text-white text-sm focus:ring-1 focus:ring-emerald-500 outline-none"
                   />
                   <p className="text-[10px] text-slate-500">
-                    Gross Cash Proceeds: ${Math.round(inputs.purchaseAmount / (inputs.liquidityFactor ?? 1.50)).toLocaleString()}
+                    Month 1 Gross Cash Proceeds: ${Math.round(inputs.purchaseAmount / (inputs.liquidityFactor ?? 1.50)).toLocaleString()}
                   </p>
                 </div>
 
@@ -339,7 +462,7 @@ export function WizardSteps({ step, inputs, onChange, onNext, onBack }: WizardSt
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">%</span>
                   </div>
                   <p className="text-[10px] text-slate-500">
-                    Fees are tax-deductible (approx. ${Math.round(inputs.purchaseAmount * (inputs.feeRate ?? 0.102245)).toLocaleString()})
+                    Fees are tax-deductible (approx. ${Math.round(totalCompoundPurchase * (inputs.feeRate ?? 0.102245)).toLocaleString()} total across tranches)
                   </p>
                 </div>
               </div>

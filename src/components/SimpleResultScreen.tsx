@@ -11,7 +11,9 @@ import {
   FileText,
   RotateCcw,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Repeat,
+  ArrowRight
 } from 'lucide-react';
 
 interface SimpleResultScreenProps {
@@ -24,11 +26,16 @@ export function SimpleResultScreen({ outputs, onReset, onShowAdvanced }: SimpleR
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const isAmtTriggered = outputs.amt.isAmtTriggered;
   const hasRetroactiveRefund = outputs.carryBackDetails && outputs.carryBackDetails.totalRetroactiveRefund > 0;
+  const reInv = outputs.reinvestmentDetails;
 
   const faqs = [
     {
+      q: "How does 'Hold & Reinvest Next Month' work?",
+      a: "Instead of wiring your ~66.7% liquidity proceeds back to your bank account after 5 days, the dealer holds those funds in escrow and automatically subscribes you into the following month's flow-through tranche. For example, a $10,000 initial wire generates $6,667 in liquidity proceeds, which is reinvested next month to give you $16,667 in total tax deductions from a single $10,000 commitment."
+    },
+    {
       q: "Do I take any stock market or junior mining risk?",
-      a: "No. In this liquidity-backed format, you do not hold the junior mining shares. A pre-arranged institutional buyer contractually agrees to purchase the shares from you immediately at closing. You receive your cash back in ~5 business days."
+      a: "No. In this liquidity-backed format, you do not hold the junior mining shares. A pre-arranged institutional buyer contractually agrees to purchase the shares from you immediately at closing. You receive your cash back in ~5 business days (or after your final monthly tranche closes)."
     },
     {
       q: "Where does the profit come from?",
@@ -37,10 +44,6 @@ export function SimpleResultScreen({ outputs, onReset, onShowAdvanced }: SimpleR
     {
       q: "What is the catch with the Year 2 tax credit inclusion?",
       a: "The federal government provides a 30% Critical Mineral exploration tax credit this year. However, under CRA rules, you must add that credit back to your taxable income in Year 2. Our 'Overall Profit' calculation already deducts this future tax, so your final return is 100% net of all taxes."
-    },
-    {
-      q: "Is this CRA approved and legal?",
-      a: "Yes. Flow-through shares were introduced by the Canadian government in the 1970s and are explicitly defined under sections 66(12.6) and 127(9) of the Income Tax Act to incentivize resource and critical mineral exploration across Canada."
     }
   ];
 
@@ -95,6 +98,39 @@ export function SimpleResultScreen({ outputs, onReset, onShowAdvanced }: SimpleR
             </div>
           </div>
 
+          {/* Monthly Reinvestment Breakdown Banner (if enabled) */}
+          {reInv && (
+            <div className="bg-indigo-950/25 border border-indigo-500/30 rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-indigo-300 font-semibold text-xs uppercase tracking-wider">
+                  <Repeat className="w-4 h-4 text-indigo-400" />
+                  <span>Monthly Reinvestment Active ({reInv.totalRounds} Tranches)</span>
+                </div>
+                <span className="text-xs font-mono text-emerald-400 font-semibold">
+                  {(reInv.totalCumulativePurchase / reInv.initialCashInjected).toFixed(2)}x Leverage on Deductions
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {reInv.rounds.map((r, idx) => (
+                  <div key={r.roundNumber} className="flex items-center gap-2">
+                    <div className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+                      <span className="text-[10px] text-slate-400 block">{r.monthLabel}</span>
+                      <span className="font-mono font-bold text-white">${Math.round(r.purchaseAmount).toLocaleString()}</span>
+                    </div>
+                    {idx < reInv.rounds.length - 1 && (
+                      <ArrowRight className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-[11px] text-slate-400">
+                Your initial <strong>${Math.round(reInv.initialCashInjected).toLocaleString()}</strong> wire was rolled over across {reInv.totalRounds} monthly tranches to generate <strong>${Math.round(reInv.totalCumulativePurchase).toLocaleString()}</strong> in total flow-through share deductions.
+              </p>
+            </div>
+          )}
+
           {/* 3-Step Cash Journey Flow */}
           <div className="space-y-4">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
@@ -106,11 +142,17 @@ export function SimpleResultScreen({ outputs, onReset, onShowAdvanced }: SimpleR
               {/* 1. Initial Outlay */}
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 flex items-center justify-between">
                 <div>
-                  <div className="font-medium text-slate-200">1. Purchase Flow-Through Shares</div>
-                  <div className="text-xs text-slate-500">Initial investment outlay at closing</div>
+                  <div className="font-medium text-slate-200">
+                    {reInv ? '1. Initial Capital Committed (Month 1)' : '1. Purchase Flow-Through Shares'}
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    {reInv
+                      ? `Compounded into $${Math.round(outputs.purchaseAmount).toLocaleString()} total share purchases`
+                      : 'Initial investment outlay at closing'}
+                  </div>
                 </div>
                 <div className="text-base font-bold font-mono text-slate-200">
-                  ${Math.round(outputs.purchaseAmount).toLocaleString()}
+                  ${Math.round(outputs.initialCapitalCommitted).toLocaleString()}
                 </div>
               </div>
 
@@ -119,18 +161,28 @@ export function SimpleResultScreen({ outputs, onReset, onShowAdvanced }: SimpleR
                 <div>
                   <div className="font-medium text-blue-300 flex items-center gap-1.5">
                     <Coins className="w-3.5 h-3.5" />
-                    <span>2. Immediate Cash-Back (~5 Days)</span>
+                    <span>
+                      {reInv
+                        ? `2. Final Cash-Back After Month ${reInv.totalRounds}`
+                        : '2. Immediate Cash-Back (~5 Days)'}
+                    </span>
                   </div>
-                  <div className="text-xs text-slate-400">Sale proceeds from liquidity provider (net of fees)</div>
+                  <div className="text-xs text-slate-400">
+                    {reInv
+                      ? 'Remaining liquidity proceeds returned after final tranche & cumulative fees'
+                      : 'Sale proceeds from liquidity provider (net of fees)'}
+                  </div>
                 </div>
                 <div className="text-base font-bold font-mono text-blue-400">
-                  +${Math.round(outputs.netCashProceeds).toLocaleString()}
+                  {outputs.netCashProceeds >= 0
+                    ? `+$${Math.round(outputs.netCashProceeds).toLocaleString()}`
+                    : `-$${Math.abs(Math.round(outputs.netCashProceeds)).toLocaleString()}`}
                 </div>
               </div>
 
               {/* 3. Out-of-pocket cost */}
               <div className="bg-slate-950/40 px-4 py-2.5 rounded-lg border border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
-                <span>Your Out-of-Pocket Cost (before tax filing):</span>
+                <span>Your Net Out-of-Pocket Cost (before tax filing):</span>
                 <span className="font-mono font-medium text-slate-300">
                   ${Math.round(outputs.netCashOutlay).toLocaleString()}
                 </span>
@@ -143,7 +195,9 @@ export function SimpleResultScreen({ outputs, onReset, onShowAdvanced }: SimpleR
                     <FileText className="w-3.5 h-3.5" />
                     <span>3. Net CRA Tax Savings (April Filing)</span>
                   </div>
-                  <div className="text-xs text-slate-400">Deductions & 30% Critical Mineral credits minus capital gains tax</div>
+                  <div className="text-xs text-slate-400">
+                    Deductions on ${Math.round(outputs.purchaseAmount).toLocaleString()} + 30% credits minus capital gains tax
+                  </div>
                 </div>
                 <div className="text-base font-bold font-mono text-emerald-400">
                   +${Math.round(outputs.netTaxSavings2026).toLocaleString()}

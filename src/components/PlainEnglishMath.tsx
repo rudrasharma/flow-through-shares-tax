@@ -1,23 +1,52 @@
 import { FlowThroughOutputs } from '../calculator/types';
-import { AlertTriangle, CheckCircle2, ChevronRight, Info, History } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, Info, History, Repeat } from 'lucide-react';
 
 interface PlainEnglishMathProps {
   outputs: FlowThroughOutputs;
 }
 
 export function PlainEnglishMath({ outputs }: PlainEnglishMathProps) {
-  const { amt, carryBackDetails } = outputs;
+  const { amt, carryBackDetails, reinvestmentDetails: reInv } = outputs;
   const hasCarryBack = carryBackDetails && carryBackDetails.totalRetroactiveRefund > 0;
   
   return (
     <div className="space-y-6 text-slate-300 text-sm">
+      {reInv && (
+        <div className="bg-slate-950 border border-indigo-900/50 rounded-2xl p-5 space-y-4">
+          <h4 className="font-bold text-white text-base flex items-center gap-2">
+            <Repeat className="w-5 h-5 text-indigo-400" />
+            Monthly Reinvestment Breakdown ({reInv.totalRounds} Tranches)
+          </h4>
+          <p>
+            You started with an initial wire of <strong>${reInv.initialCashInjected.toLocaleString()}</strong>. Rather than returning the liquidity proceeds immediately, the proceeds were held and reinvested each month:
+          </p>
+          <ul className="space-y-2 border-l-2 border-indigo-900/60 pl-4 ml-2">
+            {reInv.rounds.map((r) => (
+              <li key={r.roundNumber} className="flex justify-between text-xs">
+                <span className="text-slate-400">
+                  {r.monthLabel} (Proceeds: ${r.grossLiquidityProceeds.toLocaleString()}, Fees: ${r.feesPayable.toLocaleString()}):
+                </span>
+                <span className="font-mono font-semibold text-white">
+                  ${r.purchaseAmount.toLocaleString()} purchased
+                </span>
+              </li>
+            ))}
+            <li className="flex justify-between border-t border-slate-800 pt-2 font-semibold">
+              <span>Total Cumulative Share Purchases:</span>
+              <span className="text-indigo-400 font-mono">${reInv.totalCumulativePurchase.toLocaleString()}</span>
+            </li>
+          </ul>
+        </div>
+      )}
+
       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
         <h4 className="font-bold text-white text-base flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 text-emerald-500" />
           1. Your Investment & Tax Deductions
         </h4>
         <p>
-          You purchased <strong>${outputs.purchaseAmount.toLocaleString()}</strong> of flow-through shares. This allows you to deduct the exploration expenses and claim tax credits against your regular income.
+          You acquired a total of <strong>${outputs.purchaseAmount.toLocaleString()}</strong> of flow-through shares
+          {reInv ? ` (from your $${outputs.initialCapitalCommitted.toLocaleString()} initial wire)` : ''}. This allows you to deduct the exploration expenses and claim tax credits against your regular income.
         </p>
         <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2">
           <li className="flex justify-between">
@@ -33,7 +62,7 @@ export function PlainEnglishMath({ outputs }: PlainEnglishMathProps) {
             <span className="font-medium text-white">${outputs.federalItc.toLocaleString()}</span>
           </li>
           <li className="flex justify-between border-t border-slate-800 pt-2 font-semibold">
-            <span>Total Base Deductions:</span>
+            <span>Total Base Deductions & Credits:</span>
             <span className="text-emerald-400">${(outputs.federalCeeSavings + outputs.provincialCeeSavings + outputs.federalItc).toLocaleString()}</span>
           </li>
         </ul>
@@ -71,25 +100,31 @@ export function PlainEnglishMath({ outputs }: PlainEnglishMathProps) {
           2. Liquidity Event & Fees
         </h4>
         <p>
-          The shares are immediately sold to a liquidity provider at a discount. You also pay dealer and legal fees.
+          The shares are sold to a liquidity provider at a discount. You also pay dealer and legal fees.
         </p>
         <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2">
           <li className="flex justify-between">
-            <span>Gross Sale Proceeds:</span>
+            <span>Cumulative Gross Sale Proceeds:</span>
             <span className="font-medium text-white">${outputs.liquidityProceeds.toLocaleString()}</span>
           </li>
+          {reInv && (
+            <li className="flex justify-between text-indigo-400">
+              <span>Less: Proceeds Reinvested in Subsequent Months:</span>
+              <span>-${(outputs.purchaseAmount - outputs.initialCapitalCommitted).toLocaleString()}</span>
+            </li>
+          )}
           <li className="flex justify-between text-rose-400">
-            <span>Less: Dealer & Legal Fees:</span>
+            <span>Less: Total Dealer & Legal Fees:</span>
             <span>-${outputs.feesPayable.toLocaleString()}</span>
           </li>
           <li className="flex justify-between border-t border-slate-800 pt-2 font-semibold">
-            <span>Net Cash Back:</span>
+            <span>Final Net Cash Returned to You:</span>
             <span className="text-blue-400">${outputs.netCashProceeds.toLocaleString()}</span>
           </li>
         </ul>
         <div className="bg-slate-900 p-3 rounded-lg flex gap-2 items-start text-xs text-slate-400">
           <Info className="w-4 h-4 shrink-0 mt-0.5" />
-          <p>The fees you pay (${outputs.feesPayable.toLocaleString()}) are tax-deductible, providing an additional tax benefit of ${outputs.feeTaxBenefit.toLocaleString()}.</p>
+          <p>The fees you pay (${outputs.feesPayable.toLocaleString()}) are 100% tax-deductible, providing an additional tax benefit of ${outputs.feeTaxBenefit.toLocaleString()}.</p>
         </div>
       </div>
 

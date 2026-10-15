@@ -1,4 +1,4 @@
-import { CalculatorInputs, FlowThroughOutputs, CarryBackDetails } from './types';
+import { CalculatorInputs, FlowThroughOutputs, CarryBackDetails, ReinvestmentRound, ReinvestmentSummary } from './types';
 import { getMarginalTaxRates, calculateTaxSavings, estimateTotalTax, PROVINCES } from './taxEngine';
 import { calculateAmt } from './amtEngine';
 
@@ -10,7 +10,7 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
   const {
     estimatedIncome,
     province,
-    purchaseAmount: AA,
+    purchaseAmount: initialCapital,
     creditType,
     liquidityFactor = DEFAULT_LIQUIDITY_FACTOR,
     liquidityProceedsOverride,
@@ -21,18 +21,74 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
     incomeYearMinus1 = 0,
     incomeYearMinus2 = 0,
     incomeYearMinus3 = 0,
+    enableReinvestment = false,
+    reinvestmentRounds = 2,
+    reinvestGrossProceeds = true,
   } = inputs;
 
-  const BB = liquidityProceedsOverride !== undefined 
-    ? liquidityProceedsOverride 
-    : Number((AA / liquidityFactor).toFixed(2));
+  // Build rounds if monthly reinvestment is enabled
+  const numRounds = enableReinvestment ? Math.max(2, Math.min(4, reinvestmentRounds)) : 1;
+  const rounds: ReinvestmentRound[] = [];
 
-  const CC = feeAmountOverride !== undefined
-    ? feeAmountOverride
-    : Number((AA * feeRate).toFixed(2));
+  let totalCumulativePurchase = 0;
+  let totalCumulativeGrossProceeds = 0;
+  let totalCumulativeFees = 0;
+  let currentPurchase = initialCapital;
 
-  const netCashProceeds = Number((BB - CC).toFixed(2));
-  const netCashOutlay = Number((AA - netCashProceeds).toFixed(2));
+  for (let i = 1; i <= numRounds; i++) {
+    const isFirstRound = i === 1;
+    const roundPurchase = Number(currentPurchase.toFixed(2));
+    
+    const roundGrossProceeds = (isFirstRound && liquidityProceedsOverride !== undefined && !enableReinvestment)
+      ? liquidityProceedsOverride
+      : Number((roundPurchase / liquidityFactor).toFixed(2));
+
+    const roundFees = (isFirstRound && feeAmountOverride !== undefined && !enableReinvestment)
+      ? feeAmountOverride
+      : Number((roundPurchase * feeRate).toFixed(2));
+
+    const roundNetProceeds = Number((roundGrossProceeds - roundFees).toFixed(2));
+
+    rounds.push({
+      roundNumber: i,
+      monthLabel: i === 1 ? 'Month 1 (Initial)' : `Month ${i} (Reinvested)`,
+      purchaseAmount: roundPurchase,
+      grossLiquidityProceeds: roundGrossProceeds,
+      feesPayable: roundFees,
+      netProceedsAvailable: roundNetProceeds,
+    });
+
+    totalCumulativePurchase = Number((totalCumulativePurchase + roundPurchase).toFixed(2));
+    totalCumulativeGrossProceeds = Number((totalCumulativeGrossProceeds + roundGrossProceeds).toFixed(2));
+    totalCumulativeFees = Number((totalCumulativeFees + roundFees).toFixed(2));
+
+    // Next month's reinvestment amount
+    // As described: e.g. $10,000 invested -> liquidity provider provides $6,667 back -> next month $6,667 is reinvested
+    currentPurchase = reinvestGrossProceeds ? roundGrossProceeds : roundNetProceeds;
+  }
+
+  const AA = totalCumulativePurchase;
+  const BB = totalCumulativeGrossProceeds;
+  const CC = totalCumulativeFees;
+
+  // What actually comes back to the investor's bank account vs what stays out of pocket:
+  // Every intermediate round's proceeds were used to fund the subsequent round's purchase.
+  // Specifically: Total Cash Out = initialCapital + sum of fees (if gross proceeds were reinvested) or just initialCapital.
+  // Net Cash Proceeds returned to investor at the end of the chain = initialCapital + BB - AA - CC
+  const netCashProceeds = Number((initialCapital + BB - AA - CC).toFixed(2));
+  const netCashOutlay = Number((initialCapital - netCashProceeds).toFixed(2)); // Which algebraically equals AA - (BB - CC)
+
+  const reinvestmentDetails: ReinvestmentSummary | undefined = enableReinvestment
+    ? {
+        totalRounds: numRounds,
+        initialCashInjected: initialCapital,
+        totalCumulativePurchase: AA,
+        totalCumulativeGrossProceeds: BB,
+        totalCumulativeFees: CC,
+        finalCashReturnedToInvestor: netCashProceeds,
+        rounds,
+      }
+    : undefined;
 
   const { federalMarginalRate, provincialMarginalRate, combinedMarginalRate } = 
     getMarginalTaxRates(estimatedIncome, province);
@@ -116,7 +172,6 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
     }
 
     // 2. ITC Carry Back
-    // Estimate Y0 tax before ITCs to see if we have excess
     const estimatedY0Tax = estimateTotalTax(estimatedIncome - ceeUsedY0, province) + capitalGainsTaxPayable;
     const itcAvailable = DD + provincialItc;
     const itcUsedY0 = Math.min(itcAvailable, estimatedY0Tax);
@@ -128,8 +183,7 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
       let remainingItc = excessItc;
       for (const py of pastYears) {
         if (remainingItc > 0 && py.income > 0) {
-          // How much tax was paid in that year AFTER CEE carryback?
-          const ceeAppliedToThisYear = (carryBackDetails.ceeCarriedBack > 0) ? Math.min(py.income, excessCee) : 0; // rough estimate
+          const ceeAppliedToThisYear = (carryBackDetails.ceeCarriedBack > 0) ? Math.min(py.income, excessCee) : 0;
           const taxRemaining = estimateTotalTax(py.income - ceeAppliedToThisYear, province);
           
           const itcApplied = Math.min(remainingItc, taxRemaining);
@@ -175,6 +229,7 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
 
   return {
     purchaseAmount: AA,
+    initialCapitalCommitted: initialCapital,
     estimatedIncome,
     province,
     liquidityProceeds: BB,
@@ -198,6 +253,7 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
     overallAfterTaxReturn,
     equivalentGicReturn,
     amt,
-    carryBackDetails: enableRetroactive ? carryBackDetails : undefined
+    carryBackDetails: enableRetroactive ? carryBackDetails : undefined,
+    reinvestmentDetails,
   };
 }
