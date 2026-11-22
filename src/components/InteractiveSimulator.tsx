@@ -4,14 +4,14 @@ import { estimateTotalTax } from '../calculator/taxEngine';
 import {
   Repeat,
   Zap,
-  Settings2,
-  History,
   HelpCircle,
   ChevronDown,
   ChevronUp,
   ArrowRight,
   AlertTriangle,
   Clock,
+  ShieldCheck,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 interface InteractiveSimulatorProps {
@@ -19,6 +19,7 @@ interface InteractiveSimulatorProps {
   outputs: FlowThroughOutputs;
   onChange: (inputs: CalculatorInputs) => void;
   onShowAdvancedMath: () => void;
+  onSwitchToExperienced: () => void;
 }
 
 export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
@@ -26,16 +27,18 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
   outputs,
   onChange,
   onShowAdvancedMath,
+  onSwitchToExperienced,
 }) => {
-  const [showDealTerms, setShowDealTerms] = useState(false);
   const [showFaqs, setShowFaqs] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const presets = [10000, 25000, 50000, 105000, 200000];
+  const presets = [25000, 50000, 100000, 200000];
 
   // Baseline tax bill if the user does NOTHING
   const baselineTaxBill = Math.round(estimateTotalTax(inputs.estimatedIncome, inputs.province));
   const newTaxBill = Math.max(0, baselineTaxBill - Math.round(outputs.netTaxSavings2026));
+  const taxReductionPct =
+    baselineTaxBill > 0 ? Math.min(100, Math.round(((baselineTaxBill - newTaxBill) / baselineTaxBill) * 100)) : 0;
 
   const reInv = outputs.reinvestmentDetails;
   const isAmtTriggered = outputs.amt.isAmtTriggered;
@@ -53,32 +56,32 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
   const faqs = [
     {
       q: "How do I get tax write-offs without holding risky mining stock?",
-      a: "Under Canadian tax law (ITA s. 66), the 100% tax deduction belongs to whoever subscribes for the newly issued shares at closing. A pre-arranged institutional liquidity provider buys those shares from you immediately at a ~33% discount. They take the 4-month holding lockup and stock risk; you keep 100% of the tax deductions."
+      a: "Under Canadian tax law (ITA s. 66), the 100% tax deduction belongs to whoever buys the newly issued shares at closing. A pre-arranged institutional buyer purchases those shares from you immediately at a ~33% discount. They take the 4-month holding lockup and stock risk; you keep 100% of the tax deductions."
     },
     {
-      q: "How does 'Monthly Rollover (Hold & Reinvest)' multiply my deductions?",
-      a: "In a standard 5-Day Cash-Back deal, if you invest $10,000, the liquidity buyer sends ~$6,667 back to your bank in 5 days. With Monthly Rollover, the dealer holds that $6,667 and reinvests it into next month's tranche—giving you $16,667 in tax write-offs from a single $10,000 wire."
+      q: "Why are there two profit numbers (Spring Cash vs. Final Guaranteed Profit)?",
+      a: "In Year 1, CRA gives you a 30% bonus Critical Mineral tax credit, which puts the full Spring Cash Profit into your bank account in April. However, CRA requires you to report that 30% credit as income the following year (Year 2). If you don't repeat the strategy next year, you pay tax on that credit—leaving you with the Final Guaranteed Profit."
     },
     {
-      q: "Why is there a Year 1 Profit ($28.5k) and a Final Profit ($11.6k)?",
-      a: "When you claim the 30% Federal Critical Mineral tax credit this year, CRA requires you to report that credit as taxable income on next year's tax return. You receive the full Year 1 Cash Profit this spring, and unless you roll it over next year, you pay tax on that 30% credit the following April."
+      q: "How does 'Monthly Rollover' multiply my deductions?",
+      a: "In a standard 5-Day Cash-Back deal, if you invest $50,000, the institutional buyer sends ~$33,333 back to your bank in 5 days. With Monthly Rollover, the dealer holds that $33,333 and reinvests it into next month's deal—giving you $83,333 in total tax write-offs from a single $50,000 wire."
     },
   ];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       
-      {/* LEFT COLUMN: CLEAN CONTROLS */}
+      {/* LEFT COLUMN: ZERO-JARGON BEGINNER CONTROLS */}
       <div className="lg:col-span-5 bg-slate-900/90 border border-slate-800/90 rounded-3xl p-6 sm:p-7 space-y-7 shadow-xl">
         
         {/* 1. Income & Province */}
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
               1. Your 2026 Income & Province
             </label>
-            <span className="text-xs font-mono text-emerald-400">
-              {(outputs.combinedMarginalRate * 100).toFixed(1)}% Tax Rate
+            <span className="text-xs font-mono text-emerald-400 bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+              {(outputs.combinedMarginalRate * 100).toFixed(1)}% Tax Bracket
             </span>
           </div>
 
@@ -113,19 +116,32 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
           </div>
         </div>
 
-        {/* 2. Investment Amount */}
-        <div className="space-y-3 pt-5 border-t border-slate-800/80">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-            2. Initial Cash Commitment
-          </label>
+        {/* 2. Investment Amount + Live AMT Safe Indicator */}
+        <div className="space-y-3.5 pt-5 border-t border-slate-800/80">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              2. How Much You Want to Invest
+            </label>
+            {isAmtTriggered ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-500/30">
+                <AlertTriangle className="w-3 h-3" />
+                Triggers AMT
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300 bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                <ShieldCheck className="w-3 h-3" />
+                AMT-Safe
+              </span>
+            )}
+          </div>
 
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-4 gap-2">
             {presets.map((amount) => (
               <button
                 key={amount}
                 type="button"
                 onClick={() => onChange({ ...inputs, purchaseAmount: amount })}
-                className={`py-2 rounded-xl border text-xs font-bold transition-all ${
+                className={`py-2.5 rounded-xl border text-xs font-bold transition-all ${
                   inputs.purchaseAmount === amount
                     ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
@@ -140,7 +156,7 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-base">$</span>
             <input
               type="number"
-              step="1000"
+              step="5000"
               value={inputs.purchaseAmount}
               onChange={(e) => onChange({ ...inputs, purchaseAmount: Number(e.target.value) })}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-8 pr-4 text-white text-lg font-bold font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
@@ -148,10 +164,10 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
           </div>
         </div>
 
-        {/* 3. Strategy Mode Selector */}
+        {/* 3. Simple Speed vs. Bigger Write-Off Choice */}
         <div className="space-y-3 pt-5 border-t border-slate-800/80">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-            3. Liquidity Strategy
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-300 block">
+            3. Cash-Back Speed
           </label>
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -166,10 +182,10 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
                 <Zap className="w-3.5 h-3.5 text-emerald-400" />
-                <span>5-Day Cash-Back</span>
+                <span>Standard (5 Days)</span>
               </div>
               <p className="text-[11px] text-slate-400 leading-snug">
-                Get ~67% cash returned in 5 days.
+                Get ~67% of your cash returned in 5 days.
               </p>
             </button>
 
@@ -189,14 +205,12 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
                   : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
               }`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Repeat className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Reinvest Next Mo.</span>
-                </span>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
+                <Repeat className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Monthly Rollover</span>
               </div>
               <p className="text-[11px] text-slate-400 leading-snug">
-                Hold & reinvest proceeds to multiply write-offs.
+                Reinvest cash-back next month for bigger write-offs.
               </p>
             </button>
           </div>
@@ -205,15 +219,15 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
             <div className="p-3.5 bg-slate-950 border border-indigo-500/30 rounded-2xl space-y-3 animate-in fade-in duration-200">
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { rounds: 2, label: '2 Months (1.67x)' },
-                  { rounds: 3, label: '3 Months (2.11x)' },
-                  { rounds: 4, label: '4 Months (2.41x)' },
+                  { rounds: 2, label: '2 Months' },
+                  { rounds: 3, label: '3 Months' },
+                  { rounds: 4, label: '4 Months' },
                 ].map((opt) => (
                   <button
                     key={opt.rounds}
                     type="button"
                     onClick={() => onChange({ ...inputs, reinvestmentRounds: opt.rounds })}
-                    className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all ${
+                    className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all ${
                       (inputs.reinvestmentRounds ?? 2) === opt.rounds
                         ? 'bg-indigo-500/25 border-indigo-400 text-white'
                         : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
@@ -223,9 +237,8 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
                   </button>
                 ))}
               </div>
-
-              <div className="text-xs text-slate-300 flex items-center justify-between pt-1">
-                <span className="text-slate-400">Compounded Tax Write-Offs:</span>
+              <div className="text-xs text-slate-300 flex items-center justify-between">
+                <span className="text-slate-400">Total Write-Offs Generated:</span>
                 <span className="font-mono font-bold text-indigo-300">
                   ${initialCash.toLocaleString()} → ${totalPurchase.toLocaleString()}
                 </span>
@@ -234,108 +247,23 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
           )}
         </div>
 
-        {/* Clean Collapsible Advanced Links */}
-        <div className="pt-4 border-t border-slate-800/80 space-y-2">
+        {/* Clean Bridge to Experienced Mode */}
+        <div className="pt-4 border-t border-slate-800/80">
           <button
             type="button"
-            onClick={() => onChange({ ...inputs, enableRetroactive: !inputs.enableRetroactive })}
-            className="w-full flex items-center justify-between text-xs text-slate-400 hover:text-white py-1 transition-colors"
+            onClick={onSwitchToExperienced}
+            className="w-full flex items-center justify-between text-xs text-slate-400 hover:text-indigo-300 py-1 transition-colors group"
           >
-            <span className="flex items-center gap-1.5">
-              <History className="w-3.5 h-3.5 text-blue-400" />
-              Carry back to past 3 years (2023–2025)
+            <span className="flex items-center gap-2">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Have a dealer term sheet? Switch to Experienced Mode</span>
             </span>
-            {inputs.enableRetroactive ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </button>
-
-          {inputs.enableRetroactive && (
-            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 grid grid-cols-3 gap-2">
-              <div>
-                <label className="text-[10px] text-slate-500">2025 Income</label>
-                <input
-                  type="number"
-                  value={inputs.incomeYearMinus1 || ''}
-                  placeholder="0"
-                  onChange={(e) => onChange({ ...inputs, incomeYearMinus1: Number(e.target.value) })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg py-1.5 px-2 text-white text-xs outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-slate-500">2024 Income</label>
-                <input
-                  type="number"
-                  value={inputs.incomeYearMinus2 || ''}
-                  placeholder="0"
-                  onChange={(e) => onChange({ ...inputs, incomeYearMinus2: Number(e.target.value) })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg py-1.5 px-2 text-white text-xs outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-slate-500">2023 Income</label>
-                <input
-                  type="number"
-                  value={inputs.incomeYearMinus3 || ''}
-                  placeholder="0"
-                  onChange={(e) => onChange({ ...inputs, incomeYearMinus3: Number(e.target.value) })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg py-1.5 px-2 text-white text-xs outline-none"
-                />
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setShowDealTerms(!showDealTerms)}
-            className="w-full flex items-center justify-between text-xs text-slate-400 hover:text-white py-1 transition-colors"
-          >
-            <span className="flex items-center gap-1.5">
-              <Settings2 className="w-3.5 h-3.5 text-slate-500" />
-              Adjust deal fees ({((inputs.feeRate ?? 0.102245) * 100).toFixed(2)}%) & liquidity factor ({inputs.liquidityFactor ?? 1.50})
-            </span>
-            {showDealTerms ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-
-          {showDealTerms && (
-            <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800 space-y-3 text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-slate-400">Liquidity Factor:</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="1.0"
-                  value={inputs.liquidityFactor ?? 1.50}
-                  onChange={(e) => onChange({ ...inputs, liquidityFactor: Number(e.target.value) })}
-                  className="w-24 bg-slate-900 border border-slate-700 rounded-lg py-1 px-2 text-white text-right font-mono outline-none"
-                />
-              </div>
-              <div className="space-y-1.5 pt-2 border-t border-slate-800">
-                <span className="text-slate-400 block">Dealer & Legal Fee Rate:</span>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {[8, 10, 10.22, 12].map((pct) => {
-                    const isSelected = Math.abs((inputs.feeRate ?? 0.102245) * 100 - pct) < 0.05;
-                    return (
-                      <button
-                        key={pct}
-                        type="button"
-                        onClick={() => onChange({ ...inputs, feeRate: Number((pct / 100).toFixed(6)) })}
-                        className={`py-1 rounded-lg text-[11px] font-medium border ${
-                          isSelected
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                            : 'bg-slate-900 border-slate-700 text-slate-400'
-                        }`}
-                      >
-                        {pct}%
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
-      {/* RIGHT COLUMN: ONE UNIFIED OUTCOME & TIMELINE CARD */}
+      {/* RIGHT COLUMN: CRYSTAL-CLEAR OUTCOME & TIMELINE */}
       <div className="lg:col-span-7 space-y-5">
         <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
           
@@ -343,55 +271,73 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
             <div className="bg-amber-950/50 border-b border-amber-500/30 px-6 py-3 flex items-center gap-2.5 text-xs text-amber-200">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
               <span>
-                <strong className="text-amber-300">AMT Triggered:</strong> Deductions exceed your AMT-free limit by ${Math.round(outputs.amt.additionalAmtPayable).toLocaleString()}. Lower your investment or turn off rollover to avoid AMT.
+                <strong className="text-amber-300">Heads up — AMT Triggered:</strong> This amount exceeds the Alternative Minimum Tax limit for your income (adds ${Math.round(outputs.amt.additionalAmtPayable).toLocaleString()} recoverable tax). Try a smaller amount to stay AMT-safe.
               </span>
             </div>
           )}
 
-          {/* HERO OUTCOME SECTION */}
-          <div className="p-6 sm:p-8 space-y-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center pb-7 border-b border-slate-800">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                  Your Bottom-Line Gain
+          <div className="p-6 sm:p-8 space-y-7">
+            {/* CLARIFIED TWO-HORIZON PROFIT HERO (Eliminates Year 1 vs Year 2 confusion) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bg-gradient-to-br from-slate-950 to-emerald-950/30 rounded-2xl p-5 border border-emerald-500/30">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                  Spring Tax Refund Profit (Year 1)
                 </span>
-                <div className="text-4xl sm:text-5xl font-black font-mono text-emerald-400 tracking-tight mt-1">
+                <div className="text-4xl font-black font-mono text-emerald-400 tracking-tight mt-1.5">
                   +${year1CashProfit.toLocaleString()}
                 </div>
-                <p className="text-xs text-slate-400 mt-1.5">
-                  Net cash profit in your bank this Spring ({outputs.afterTaxReturn2026.toFixed(1)}% return on out-of-pocket)
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                  Extra cash in your bank this April ({outputs.afterTaxReturn2026.toFixed(1)}% on your ${netFloat.toLocaleString()} float).
                 </p>
               </div>
 
-              {/* Clean Tax Bill Before vs After Pill */}
-              <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800/90 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>2026 Tax Bill (Doing Nothing):</span>
-                  <span className="font-mono line-through text-rose-400/80">
-                    ${baselineTaxBill.toLocaleString()}
-                  </span>
+              <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Final Guaranteed Profit (If Done Once)
+                </span>
+                <div className="text-4xl font-black font-mono text-white tracking-tight mt-1.5">
+                  +${overallProfit.toLocaleString()}
                 </div>
-                <div className="flex items-center justify-between text-white font-semibold text-sm">
-                  <span>New Reduced Tax Bill:</span>
-                  <span className="font-mono text-emerald-400">
-                    ${newTaxBill.toLocaleString()}
-                  </span>
-                </div>
-                <div className="pt-2 border-t border-slate-900 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>After Year 2 credit tax (-${year2Tax.toLocaleString()}):</span>
-                  <span className="font-mono font-bold text-slate-200">
-                    +${overallProfit.toLocaleString()} net
-                  </span>
-                </div>
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                  After Year 2 tax on the 30% credit (-${year2Tax.toLocaleString()}) — equal to a{' '}
+                  <strong className="text-sky-400">{outputs.equivalentGicReturn.toFixed(1)}% pre-tax GIC</strong>.
+                </p>
+              </div>
+            </div>
+
+            {/* VISUAL BEFORE vs AFTER TAX BILL BAR */}
+            <div className="bg-slate-950/80 rounded-2xl p-4 border border-slate-800/90 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-slate-200">
+                  Your 2026 CRA Tax Bill Drops by{' '}
+                  <strong className="text-emerald-400">{taxReductionPct}%</strong>
+                </span>
+                <span className="font-mono text-xs">
+                  <span className="line-through text-rose-400/80">${baselineTaxBill.toLocaleString()}</span>
+                  <ArrowRight className="w-3 h-3 inline mx-1.5 text-slate-500" />
+                  <strong className="text-emerald-400">${newTaxBill.toLocaleString()}</strong>
+                </span>
+              </div>
+              <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden flex">
+                <div
+                  className="bg-slate-600 h-full transition-all duration-500"
+                  style={{ width: `${Math.max(5, 100 - taxReductionPct)}%` }}
+                  title="Remaining Tax Bill"
+                />
+                <div
+                  className="bg-emerald-500 h-full transition-all duration-500"
+                  style={{ width: `${taxReductionPct}%` }}
+                  title="Tax Saved"
+                />
               </div>
             </div>
 
             {/* UNIFIED 3-STEP TIMELINE: WHERE IS YOUR MONEY & FOR HOW LONG */}
-            <div className="space-y-4">
+            <div className="space-y-3.5 pt-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Where Your Money Goes & How Long It's Tied Up</span>
+                  <span>How Long Your Money Is Tied Up</span>
                 </h3>
                 <button
                   type="button"
@@ -405,60 +351,54 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 {/* Step 1 */}
-                <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800/90 flex flex-col justify-between space-y-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-amber-400 uppercase">
-                        {reInv ? `1. Months 1–${reInv.totalRounds}` : '1. Day 1 – 5'}
-                      </span>
-                      <span className="text-slate-500">Initial Wire</span>
-                    </div>
-                    <div className="text-2xl font-extrabold font-mono text-white">
-                      ${initialCash.toLocaleString()}
-                    </div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      {reInv
-                        ? `You wire $${initialCash.toLocaleString()} once. Proceeds are reinvested ${reInv.totalRounds}x to generate $${totalPurchase.toLocaleString()} in write-offs.`
-                        : 'Full amount is only tied up for ~5 business days while shares are issued & sold.'}
-                    </p>
+                <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800/90 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-amber-400 uppercase">
+                      {reInv ? `1. Months 1–${reInv.totalRounds}` : '1. Day 1 – 5'}
+                    </span>
+                    <span className="text-slate-500">Initial Wire</span>
                   </div>
+                  <div className="text-2xl font-extrabold font-mono text-white">
+                    ${initialCash.toLocaleString()}
+                  </div>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    {reInv
+                      ? `Wired once and rolled ${reInv.totalRounds}x to unlock $${totalPurchase.toLocaleString()} in write-offs.`
+                      : 'Tied up for only ~5 business days while shares are issued & sold.'}
+                  </p>
                 </div>
 
                 {/* Step 2 */}
-                <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800/90 flex flex-col justify-between space-y-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-sky-400 uppercase">
-                        {reInv ? '2. Until April' : '2. Day 5 → April'}
-                      </span>
-                      <span className="text-slate-500">4–5 Months</span>
-                    </div>
-                    <div className="text-2xl font-extrabold font-mono text-sky-400">
-                      ${netFloat.toLocaleString()}
-                    </div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      {netProceeds > 0
-                        ? `Buyer returns +$${netProceeds.toLocaleString()} cash to your bank. Only $${netFloat.toLocaleString()} remains out-of-pocket over winter.`
-                        : `All liquidity proceeds were reinvested into extra shares. Your float until April is $${netFloat.toLocaleString()}.`}
-                    </p>
+                <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800/90 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-sky-400 uppercase">
+                      {reInv ? '2. Until April' : '2. Day 5 → April'}
+                    </span>
+                    <span className="text-slate-500">4–5 Months</span>
                   </div>
+                  <div className="text-2xl font-extrabold font-mono text-sky-400">
+                    ${netFloat.toLocaleString()}
+                  </div>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    {netProceeds > 0
+                      ? `Buyer returns +$${netProceeds.toLocaleString()} cash. Only $${netFloat.toLocaleString()} stays out-of-pocket.`
+                      : `All proceeds were reinvested. Your net float until April is $${netFloat.toLocaleString()}.`}
+                  </p>
                 </div>
 
                 {/* Step 3 */}
-                <div className="bg-emerald-950/20 rounded-2xl p-4 border border-emerald-500/30 flex flex-col justify-between space-y-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-emerald-400 uppercase">3. April / May</span>
-                      <span className="text-emerald-400/80">$0 Tied Up</span>
-                    </div>
-                    <div className="text-2xl font-extrabold font-mono text-emerald-400">
-                      +${taxSavedThisSpring.toLocaleString()}
-                    </div>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      CRA tax refund pays back your ${netFloat.toLocaleString()} float and leaves you with{' '}
-                      <strong className="text-emerald-300">+${year1CashProfit.toLocaleString()} profit</strong>.
-                    </p>
+                <div className="bg-emerald-950/20 rounded-2xl p-4 border border-emerald-500/30 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-emerald-400 uppercase">3. April / May</span>
+                    <span className="text-emerald-400/80">$0 Tied Up</span>
                   </div>
+                  <div className="text-2xl font-extrabold font-mono text-emerald-400">
+                    +${taxSavedThisSpring.toLocaleString()}
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    CRA tax refund repays your ${netFloat.toLocaleString()} float + leaves{' '}
+                    <strong className="text-emerald-300">+${year1CashProfit.toLocaleString()} profit</strong>.
+                  </p>
                 </div>
               </div>
             </div>
@@ -474,7 +414,7 @@ export const InteractiveSimulator: React.FC<InteractiveSimulatorProps> = ({
           >
             <span className="flex items-center gap-2">
               <HelpCircle className="w-4 h-4 text-emerald-400" />
-              <span>Common Questions (How is stock risk eliminated? What is the Year 2 tax?)</span>
+              <span>Common Questions (Stock risk? Why two profit numbers? How rollover works?)</span>
             </span>
             {showFaqs ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
