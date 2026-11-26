@@ -1,4 +1,4 @@
-import { ProvinceCode, ProvinceInfo, TaxBracketRate } from './types';
+import { ProvinceCode, ProvinceInfo, RsuTaxBiteAnalysis, TaxBracketRate } from './types';
 
 export const PROVINCES: Record<ProvinceCode, ProvinceInfo> = {
   ON: { code: 'ON', name: 'Ontario', topMarginalRate: 0.2053, defaultProvincialItcRate: 0.0 },
@@ -52,7 +52,7 @@ export function getMarginalTaxRates(income: number, provinceCode: ProvinceCode):
       provRate = 0.0505;
     }
   } else {
-    // For other provinces, if income is lower than their top bracket, scale proportionally or use top bracket if above $250k
+    // For other provinces, if income is lower than their top bracket, scale proportionally
     if (income < 100000) {
       provRate = provRate * 0.6;
     } else if (income < 170000) {
@@ -71,34 +71,79 @@ export function getMarginalTaxRates(income: number, provinceCode: ProvinceCode):
 }
 
 /**
- * Calculates exact tax savings from a deduction by stepping down through tax brackets.
- * Returns the refund amount.
+ * Calculates exact federal and provincial tax savings separately by stepping down
+ * through progressive tax brackets in $100 increments.
  */
-export function calculateTaxSavings(initialIncome: number, deduction: number, provinceCode: ProvinceCode): number {
-  if (deduction <= 0 || initialIncome <= 0) return 0;
-  
-  let savings = 0;
+export function calculateSplitTaxSavings(
+  initialIncome: number,
+  deduction: number,
+  provinceCode: ProvinceCode
+): { federalSavings: number; provincialSavings: number; totalSavings: number } {
+  if (deduction <= 0 || initialIncome <= 0) {
+    return { federalSavings: 0, provincialSavings: 0, totalSavings: 0 };
+  }
+
+  let federalSavings = 0;
+  let provincialSavings = 0;
   let currentIncome = initialIncome;
   let remainingDeduction = Math.min(deduction, initialIncome);
 
-  // Chunking by $100 is fast and extremely accurate for tax brackets
-  while (remainingDeduction > 0 && currentIncome > 0) {
-    const chunk = Math.min(remainingDeduction, 100);
+  while (remainingDeduction > 0.0001 && currentIncome > 0.0001) {
+    const chunk = Math.min(remainingDeduction, 100, currentIncome);
     const rates = getMarginalTaxRates(currentIncome, provinceCode);
-    
-    savings += chunk * rates.combinedMarginalRate;
+
+    federalSavings += chunk * rates.federalMarginalRate;
+    provincialSavings += chunk * rates.provincialMarginalRate;
     currentIncome -= chunk;
     remainingDeduction -= chunk;
   }
-  
-  return Number(savings.toFixed(2));
+
+  const fedRounded = Number(federalSavings.toFixed(2));
+  const provRounded = Number(provincialSavings.toFixed(2));
+
+  return {
+    federalSavings: fedRounded,
+    provincialSavings: provRounded,
+    totalSavings: Number((federalSavings + provincialSavings).toFixed(2)),
+  };
+}
+
+/**
+ * Calculates exact combined tax savings from a deduction by stepping down through tax brackets.
+ */
+export function calculateTaxSavings(initialIncome: number, deduction: number, provinceCode: ProvinceCode): number {
+  return calculateSplitTaxSavings(initialIncome, deduction, provinceCode).totalSavings;
 }
 
 /**
  * Estimates total tax paid for an income level.
  */
 export function estimateTotalTax(income: number, provinceCode: ProvinceCode): number {
-  // We can just calculate the savings from deducting all the income down to $0
-  // Technically personal amounts exempt the first ~$15k, but this is close enough for ITC carryback capacity.
   return calculateTaxSavings(income, income, provinceCode);
+}
+
+/**
+ * Calculates the incremental Canadian income tax triggered specifically by RSU vesting
+ * stacked on top of base salary and cash bonus.
+ */
+export function calculateRsuTaxBite(
+  baseAndBonus: number,
+  rsuVesting: number,
+  provinceCode: ProvinceCode
+): RsuTaxBiteAnalysis {
+  const safeBase = Math.max(0, baseAndBonus);
+  const safeRsu = Math.max(0, rsuVesting);
+  const totalIncome = safeBase + safeRsu;
+
+  const totalTaxWithoutRsu = estimateTotalTax(safeBase, provinceCode);
+  const totalTaxWithRsu = estimateTotalTax(totalIncome, provinceCode);
+  const rsuIncrementalTax = Number(Math.max(0, totalTaxWithRsu - totalTaxWithoutRsu).toFixed(2));
+  const effectiveRsuTaxRate = safeRsu > 0 ? Number(((rsuIncrementalTax / safeRsu) * 100).toFixed(1)) : 0;
+
+  return {
+    totalTaxWithoutRsu,
+    totalTaxWithRsu,
+    rsuIncrementalTax,
+    effectiveRsuTaxRate,
+  };
 }

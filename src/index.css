@@ -4,34 +4,6 @@
 
 @layer base {
   body {
-    @apply bg-slate-900 text-slate-100;
-  }
-}
-
-/* Print-specific layout optimization */
-@media print {
-  body {
-    background: white !important;
-    color: black !important;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  .print-container {
-    padding: 0 !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-  }
-}
-
-@media screen {
-  .print-only {
-    display: none !important;
+    @apply bg-slate-950 text-slate-100 antialiased;
   }
 }

@@ -1,167 +1,209 @@
 import { FlowThroughOutputs } from '../calculator/types';
-import { AlertTriangle, CheckCircle2, ChevronRight, Info, History, Repeat } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, History, Repeat } from 'lucide-react';
 
 interface PlainEnglishMathProps {
   outputs: FlowThroughOutputs;
 }
 
+const fmt = (val: number) =>
+  new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: 2 }).format(val);
+
+const fmtSigned = (val: number) => (val >= 0 ? `+${fmt(val)}` : `-${fmt(Math.abs(val))}`);
+
 export function PlainEnglishMath({ outputs }: PlainEnglishMathProps) {
   const { amt, carryBackDetails, reinvestmentDetails: reInv } = outputs;
   const hasCarryBack = carryBackDetails && carryBackDetails.totalRetroactiveRefund > 0;
-  
+  const grossTaxCreditsAndDeductions =
+    outputs.federalCeeSavings +
+    outputs.provincialCeeSavings +
+    outputs.feeTaxBenefit +
+    outputs.federalItc +
+    outputs.provincialItc;
+
   return (
-    <div className="space-y-6 text-slate-300 text-sm">
+    <div className="space-y-5 text-slate-300 text-sm">
       {reInv && (
-        <div className="bg-slate-950 border border-indigo-900/50 rounded-2xl p-5 space-y-4">
+        <div className="bg-slate-950 border border-indigo-900/50 rounded-2xl p-5 space-y-3">
           <h4 className="font-bold text-white text-base flex items-center gap-2">
             <Repeat className="w-5 h-5 text-indigo-400" />
             Monthly Reinvestment Breakdown ({reInv.totalRounds} Tranches)
           </h4>
-          <p>
-            You started with an initial wire of <strong>${reInv.initialCashInjected.toLocaleString()}</strong>. Rather than returning the liquidity proceeds immediately, the proceeds were held and reinvested each month:
+          <p className="text-xs text-slate-400">
+            Initial Month-1 wire of <strong className="text-white">{fmt(reInv.initialCashInjected)}</strong> rolled across {reInv.totalRounds} monthly tranches:
           </p>
           <ul className="space-y-2 border-l-2 border-indigo-900/60 pl-4 ml-2">
             {reInv.rounds.map((r) => (
               <li key={r.roundNumber} className="flex justify-between text-xs">
                 <span className="text-slate-400">
-                  {r.monthLabel} (Proceeds: ${r.grossLiquidityProceeds.toLocaleString()}, Fees: ${r.feesPayable.toLocaleString()}):
+                  {r.monthLabel} (Sale: {fmt(r.grossLiquidityProceeds)}, Fees: {fmt(r.feesPayable)}):
                 </span>
                 <span className="font-mono font-semibold text-white">
-                  ${r.purchaseAmount.toLocaleString()} purchased
+                  {fmt(r.purchaseAmount)} purchased
                 </span>
               </li>
             ))}
-            <li className="flex justify-between border-t border-slate-800 pt-2 font-semibold">
-              <span>Total Cumulative Share Purchases:</span>
-              <span className="text-indigo-400 font-mono">${reInv.totalCumulativePurchase.toLocaleString()}</span>
+            <li className="flex justify-between border-t border-slate-800 pt-2 font-semibold text-xs">
+              <span>Total Cumulative Flow-Through Shares Purchased (AA):</span>
+              <span className="text-indigo-400 font-mono">{fmt(reInv.totalCumulativePurchase)}</span>
             </li>
           </ul>
         </div>
       )}
 
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
+      {/* 1. Deductions & Credits */}
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
         <h4 className="font-bold text-white text-base flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-          1. Your Investment & Tax Deductions
+          1. Tax Deductions &amp; Credits Earned
         </h4>
-        <p>
-          You acquired a total of <strong>${outputs.purchaseAmount.toLocaleString()}</strong> of flow-through shares
-          {reInv ? ` (from your $${outputs.initialCapitalCommitted.toLocaleString()} initial wire)` : ''}. This allows you to deduct the exploration expenses and claim tax credits against your regular income.
+        <p className="text-xs text-slate-400">
+          Based on <strong className="text-white">{fmt(outputs.purchaseAmount)}</strong> of flow-through share purchases (T1229) plus <strong className="text-white">{fmt(outputs.feesPayable)}</strong> in deductible fees (Line 22100):
         </p>
-        <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2">
+        <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2 text-xs">
           <li className="flex justify-between">
-            <span>Federal Tax Savings:</span>
-            <span className="font-medium text-white">${outputs.federalCeeSavings.toLocaleString()}</span>
+            <span>Federal CEE Deduction Savings:</span>
+            <span className="font-mono font-medium text-white">+{fmt(outputs.federalCeeSavings)}</span>
           </li>
           <li className="flex justify-between">
-            <span>Provincial Tax Savings:</span>
-            <span className="font-medium text-white">${outputs.provincialCeeSavings.toLocaleString()}</span>
+            <span>Provincial CEE Deduction Savings:</span>
+            <span className="font-mono font-medium text-white">+{fmt(outputs.provincialCeeSavings)}</span>
           </li>
           <li className="flex justify-between">
-            <span>Federal Mineral Tax Credit (15-30%):</span>
-            <span className="font-medium text-white">${outputs.federalItc.toLocaleString()}</span>
+            <span>Deductible Dealer &amp; Legal Fee Benefit (Line 22100):</span>
+            <span className="font-mono font-medium text-white">+{fmt(outputs.feeTaxBenefit)}</span>
           </li>
+          <li className="flex justify-between">
+            <span>Federal Mineral Tax Credit (T2038):</span>
+            <span className="font-mono font-medium text-emerald-300">+{fmt(outputs.federalItc)}</span>
+          </li>
+          {outputs.provincialItc > 0 && (
+            <li className="flex justify-between">
+              <span>Provincial Mineral Tax Credit:</span>
+              <span className="font-mono font-medium text-emerald-300">+{fmt(outputs.provincialItc)}</span>
+            </li>
+          )}
           <li className="flex justify-between border-t border-slate-800 pt-2 font-semibold">
-            <span>Total Base Deductions & Credits:</span>
-            <span className="text-emerald-400">${(outputs.federalCeeSavings + outputs.provincialCeeSavings + outputs.federalItc).toLocaleString()}</span>
+            <span>Total Gross Tax Deductions &amp; Credits:</span>
+            <span className="font-mono text-emerald-400">+{fmt(grossTaxCreditsAndDeductions)}</span>
           </li>
         </ul>
       </div>
 
       {hasCarryBack && (
-        <div className="bg-slate-950 border border-blue-900/50 rounded-2xl p-5 space-y-4">
+        <div className="bg-slate-950 border border-sky-900/50 rounded-2xl p-5 space-y-3">
           <h4 className="font-bold text-white text-base flex items-center gap-2">
-            <History className="w-5 h-5 text-blue-500" />
-            Retroactive Tax Recovery
+            <History className="w-5 h-5 text-sky-400" />
+            Retroactive 3-Year Carry-Back
           </h4>
-          <p>
-            Your deductions were larger than your 2026 income, generating a Non-Capital Loss and excess Investment Tax Credits. These were automatically carried back to optimize your refund from previous years.
+          <p className="text-xs text-slate-400">
+            Excess Non-Capital Losses and unused Investment Tax Credits carried back against prior years&apos; taxes:
           </p>
-          <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2">
+          <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2 text-xs">
             <li className="flex justify-between">
-              <span>Excess Deductions (CEE) Carried Back:</span>
-              <span className="font-medium text-white">${carryBackDetails!.ceeCarriedBack.toLocaleString()}</span>
+              <span>Excess Deductions (Non-Capital Loss) Carried Back:</span>
+              <span className="font-mono font-medium text-white">{fmt(carryBackDetails!.ceeCarriedBack)}</span>
             </li>
             <li className="flex justify-between">
-              <span>Excess Tax Credits Carried Back:</span>
-              <span className="font-medium text-white">${carryBackDetails!.itcCarriedBack.toLocaleString()}</span>
+              <span>Unused Tax Credits Carried Back:</span>
+              <span className="font-mono font-medium text-white">{fmt(carryBackDetails!.itcCarriedBack)}</span>
             </li>
             <li className="flex justify-between border-t border-slate-800 pt-2 font-semibold">
-              <span>Total Retroactive Refund:</span>
-              <span className="text-blue-400">${carryBackDetails!.totalRetroactiveRefund.toLocaleString()}</span>
+              <span>Total Retroactive CRA Refund:</span>
+              <span className="font-mono text-sky-400">+{fmt(carryBackDetails!.totalRetroactiveRefund)}</span>
             </li>
           </ul>
         </div>
       )}
 
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
+      {/* 2. Liquidity Sale & Net Cash Float */}
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
         <h4 className="font-bold text-white text-base flex items-center gap-2">
-          <ChevronRight className="w-5 h-5 text-blue-500" />
-          2. Liquidity Event & Fees
+          <ChevronRight className="w-5 h-5 text-sky-400" />
+          2. Liquidity Exit &amp; Net Cash Outlay
         </h4>
-        <p>
-          The shares are sold to a liquidity provider at a discount. You also pay dealer and legal fees.
-        </p>
-        <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2">
+        <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2 text-xs">
           <li className="flex justify-between">
-            <span>Cumulative Gross Sale Proceeds:</span>
-            <span className="font-medium text-white">${outputs.liquidityProceeds.toLocaleString()}</span>
+            <span>Initial Capital Wired (Month 1):</span>
+            <span className="font-mono font-medium text-white">-{fmt(outputs.initialCapitalCommitted)}</span>
+          </li>
+          <li className="flex justify-between">
+            <span>Gross Liquidity Sale Proceeds (BB):</span>
+            <span className="font-mono font-medium text-white">+{fmt(outputs.liquidityProceeds)}</span>
           </li>
           {reInv && (
             <li className="flex justify-between text-indigo-400">
               <span>Less: Proceeds Reinvested in Subsequent Months:</span>
-              <span>-${(outputs.purchaseAmount - outputs.initialCapitalCommitted).toLocaleString()}</span>
+              <span className="font-mono">-{fmt(outputs.purchaseAmount - outputs.initialCapitalCommitted)}</span>
             </li>
           )}
           <li className="flex justify-between text-rose-400">
-            <span>Less: Total Dealer & Legal Fees:</span>
-            <span>-${outputs.feesPayable.toLocaleString()}</span>
+            <span>Less: Dealer, Legal &amp; Banking Fees (CC):</span>
+            <span className="font-mono">-{fmt(outputs.feesPayable)}</span>
           </li>
           <li className="flex justify-between border-t border-slate-800 pt-2 font-semibold">
-            <span>Final Net Cash Returned to You:</span>
-            <span className="text-blue-400">${outputs.netCashProceeds.toLocaleString()}</span>
+            <span>Net Out-of-Pocket Winter Float:</span>
+            <span className="font-mono text-amber-300">-{fmt(outputs.netCashOutlay)}</span>
           </li>
         </ul>
-        <div className="bg-slate-900 p-3 rounded-lg flex gap-2 items-start text-xs text-slate-400">
-          <Info className="w-4 h-4 shrink-0 mt-0.5" />
-          <p>The fees you pay (${outputs.feesPayable.toLocaleString()}) are 100% tax-deductible, providing an additional tax benefit of ${outputs.feeTaxBenefit.toLocaleString()}.</p>
-        </div>
       </div>
 
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
+      {/* 3. Capital Gains, AMT & Year 2 Reconciliation */}
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
         <h4 className="font-bold text-white text-base flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-amber-500" />
-          3. Capital Gains & AMT
+          3. Capital Gains ($0 Cost Base), 2024 AMT &amp; Year-2 Inclusion
         </h4>
-        <p>
-          Because your cost base is deemed to be $0, the entire sale proceeds are treated as a capital gain. We also calculate the 2024 Alternative Minimum Tax (AMT) rules which penalize excessive deductions.
+        <p className="text-xs text-slate-400">
+          Because the Adjusted Cost Base (ACB) of flow-through shares is $0, the full liquidity sale ({fmt(outputs.liquidityProceeds)}) is reported on Schedule 3 as a capital gain (50% taxable). Federal ITCs claimed in Year 1 are also added back to income in Year 2.
         </p>
-        <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2">
+        <ul className="space-y-2 border-l-2 border-slate-800 pl-4 ml-2 text-xs">
           <li className="flex justify-between">
-            <span>Capital Gains Tax Owed:</span>
-            <span className="font-medium text-rose-400">-${outputs.capitalGainsTaxPayable.toLocaleString()}</span>
+            <span>Capital Gains Tax Payable (Schedule 3):</span>
+            <span className="font-mono font-medium text-rose-400">-{fmt(outputs.capitalGainsTaxPayable)}</span>
           </li>
-          {amt.isAmtTriggered ? (
-            <li className="flex justify-between text-amber-400">
-              <span>Additional AMT Payable:</span>
-              <span>-${amt.additionalAmtPayable.toLocaleString()}</span>
-            </li>
-          ) : (
-            <li className="flex justify-between text-emerald-400">
-              <span>Additional AMT Payable:</span>
-              <span>$0 (AMT Not Triggered)</span>
-            </li>
-          )}
+          <li className="flex justify-between font-semibold text-white">
+            <span>Net Year-1 Tax Savings (After Cap Gains Tax):</span>
+            <span className="font-mono text-emerald-400">+{fmt(outputs.netTaxSavings2026)}</span>
+          </li>
+          <li className="flex justify-between">
+            <span>2024 Bill C-69 AMT Impact:</span>
+            {amt.isAmtTriggered ? (
+              <span className="font-mono text-amber-400">
+                -{fmt(amt.additionalAmtPayable)} additional AMT (7-yr carryforward)
+              </span>
+            ) : (
+              <span className="font-mono text-emerald-400">
+                $0 ({fmt(amt.headroomBeforeAmt)} tax headroom)
+              </span>
+            )}
+          </li>
+          <li className="flex justify-between pt-2 border-t border-slate-800">
+            <span>Less: Year-2 Tax on Federal Credit Income Inclusion:</span>
+            <span className="font-mono text-rose-400">-{fmt(outputs.taxOnItcInclusion2027)}</span>
+          </li>
         </ul>
       </div>
 
-      <div className="bg-emerald-950/30 border border-emerald-900/50 rounded-2xl p-5 flex items-center justify-between">
-        <div>
-          <h4 className="font-bold text-white">Final Net Profit (Year 1)</h4>
-          <p className="text-xs text-slate-400">After all taxes, refunds, fees, and liquidity events.</p>
+      {/* Bottom Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="bg-emerald-950/30 border border-emerald-800/60 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <h4 className="font-bold text-white text-sm">Spring Cash Profit (Year 1)</h4>
+            <p className="text-[11px] text-slate-400">Before Year-2 credit inclusion tax</p>
+          </div>
+          <div className="text-xl font-bold font-mono text-emerald-400">
+            {fmtSigned(outputs.profit2026)}
+          </div>
         </div>
-        <div className="text-2xl font-bold text-emerald-400">
-          ${outputs.profit2026.toLocaleString()}
+
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <h4 className="font-bold text-white text-sm">Final Net Profit (If Done Once)</h4>
+            <p className="text-[11px] text-slate-400">All taxes paid ({outputs.equivalentGicReturn.toFixed(1)}% pre-tax GIC eq.)</p>
+          </div>
+          <div className="text-xl font-bold font-mono text-white">
+            {fmtSigned(outputs.overallProfit)}
+          </div>
         </div>
       </div>
     </div>

@@ -1,11 +1,16 @@
 import { CalculatorInputs, FlowThroughOutputs, CarryBackDetails, ReinvestmentRound, ReinvestmentSummary } from './types';
-import { getMarginalTaxRates, calculateTaxSavings, estimateTotalTax, PROVINCES } from './taxEngine';
+import { getMarginalTaxRates, calculateTaxSavings, calculateSplitTaxSavings, estimateTotalTax, PROVINCES } from './taxEngine';
 import { calculateAmt } from './amtEngine';
 
-// Default WCPD deal parameters
+// Default critical mineral deal parameters
 export const DEFAULT_LIQUIDITY_FACTOR = 1.50;
 export const DEFAULT_FEE_RATE = 0.102245;
 
+/**
+ * Models an immediate-liquidity Canadian flow-through share purchase,
+ * including optional monthly reinvestment rollovers, 3-year carry-back optimization,
+ * and 2024 Bill C-69 Alternative Minimum Tax (AMT).
+ */
 export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutputs {
   const {
     estimatedIncome,
@@ -21,12 +26,14 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
     incomeYearMinus1 = 0,
     incomeYearMinus2 = 0,
     incomeYearMinus3 = 0,
+    priorYearItcInclusion = 0,
+    otherCapitalGains = 0,
     enableReinvestment = false,
     reinvestmentRounds = 2,
     reinvestGrossProceeds = true,
   } = inputs;
 
-  // Build rounds if monthly reinvestment is enabled
+  // Build tranches if monthly reinvestment is enabled
   const numRounds = enableReinvestment ? Math.max(2, Math.min(4, reinvestmentRounds)) : 1;
   const rounds: ReinvestmentRound[] = [];
 
@@ -38,7 +45,7 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
   for (let i = 1; i <= numRounds; i++) {
     const isFirstRound = i === 1;
     const roundPurchase = Number(currentPurchase.toFixed(2));
-    
+
     const roundGrossProceeds = (isFirstRound && liquidityProceedsOverride !== undefined && !enableReinvestment)
       ? liquidityProceedsOverride
       : Number((roundPurchase / liquidityFactor).toFixed(2));
@@ -62,8 +69,7 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
     totalCumulativeGrossProceeds = Number((totalCumulativeGrossProceeds + roundGrossProceeds).toFixed(2));
     totalCumulativeFees = Number((totalCumulativeFees + roundFees).toFixed(2));
 
-    // Next month's reinvestment amount
-    // As described: e.g. $10,000 invested -> liquidity provider provides $6,667 back -> next month $6,667 is reinvested
+    // Next month's tranche uses gross or net proceeds depending on dealer rollover convention
     currentPurchase = reinvestGrossProceeds ? roundGrossProceeds : roundNetProceeds;
   }
 
@@ -71,12 +77,9 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
   const BB = totalCumulativeGrossProceeds;
   const CC = totalCumulativeFees;
 
-  // What actually comes back to the investor's bank account vs what stays out of pocket:
-  // Every intermediate round's proceeds were used to fund the subsequent round's purchase.
-  // Specifically: Total Cash Out = initialCapital + sum of fees (if gross proceeds were reinvested) or just initialCapital.
-  // Net Cash Proceeds returned to investor at the end of the chain = initialCapital + BB - AA - CC
+  // Net cash returned after all intermediate proceeds are rolled into subsequent tranches
   const netCashProceeds = Number((initialCapital + BB - AA - CC).toFixed(2));
-  const netCashOutlay = Number((initialCapital - netCashProceeds).toFixed(2)); // Which algebraically equals AA - (BB - CC)
+  const netCashOutlay = Number((initialCapital - netCashProceeds).toFixed(2));
 
   const reinvestmentDetails: ReinvestmentSummary | undefined = enableReinvestment
     ? {
@@ -90,8 +93,12 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
       }
     : undefined;
 
-  const { federalMarginalRate, provincialMarginalRate, combinedMarginalRate } = 
-    getMarginalTaxRates(estimatedIncome, province);
+  const effectiveBaselineIncome = Number(
+    (estimatedIncome + priorYearItcInclusion + otherCapitalGains * 0.50).toFixed(2)
+  );
+
+  const { federalMarginalRate, provincialMarginalRate, combinedMarginalRate } =
+    getMarginalTaxRates(effectiveBaselineIncome, province);
 
   let federalItcRate = 0.30;
   if (creditType === 'standard_mineral') {
@@ -106,101 +113,113 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
     : (provInfo?.defaultProvincialItcRate ?? 0.0);
 
   const EE = Number((AA * provincialItcRate).toFixed(2));
-  const ceeBase = AA - EE;
+  const ceeBase = Number((AA - EE).toFixed(2));
 
-  // Year 0 Deduction Caps
-  const totalDeductionsY0 = ceeBase + CC;
-  const ceeUsedY0 = Math.min(totalDeductionsY0, estimatedIncome);
-  const excessCee = Math.max(0, totalDeductionsY0 - estimatedIncome); // Non-Capital Loss
+  // T1 income ordering: taxable capital gain (50% of BB) adds to income before CEE & carrying-charge deductions
+  const taxableCapGain = Number((BB * 0.50).toFixed(2));
+  const grossIncomeWithCapGain = Number((effectiveBaselineIncome + taxableCapGain).toFixed(2));
+  const capitalGainsTaxPayable = calculateTaxSavings(grossIncomeWithCapGain, taxableCapGain, province);
 
-  // Tax Effects (Year 1 / 2026) using precise bracket integration
-  const totalCeeSavingsY0 = calculateTaxSavings(estimatedIncome, ceeUsedY0, province);
-  // Apportion to fed/prov based on marginal rates roughly
-  const fedProvRatio = federalMarginalRate / combinedMarginalRate;
-  const federalCeeSavings = Number((totalCeeSavingsY0 * fedProvRatio).toFixed(2));
-  const provincialCeeSavings = Number((totalCeeSavingsY0 * (1 - fedProvRatio)).toFixed(2));
+  // 1. CEE Deduction Savings (federal & provincial separated cleanly)
+  const ceeUsedY0 = Math.min(ceeBase, grossIncomeWithCapGain);
+  const ceeSplit = calculateSplitTaxSavings(grossIncomeWithCapGain, ceeUsedY0, province);
+  const federalCeeSavings = ceeSplit.federalSavings;
+  const provincialCeeSavings = ceeSplit.provincialSavings;
 
+  // 2. Deductible Dealer & Legal Fee Savings (Line 22100) stacked below CEE
+  const incomeAfterCee = Math.max(0, Number((grossIncomeWithCapGain - ceeUsedY0).toFixed(2)));
+  const feeUsedY0 = Math.min(CC, incomeAfterCee);
+  const feeTaxBenefit = calculateTaxSavings(incomeAfterCee, feeUsedY0, province);
+
+  // 3. Federal & Provincial Investment Tax Credits
   const DD = Number((federalItcRate * ceeBase).toFixed(2));
   const provincialItc = EE;
 
-  const feeTaxBenefit = Number((combinedMarginalRate * CC).toFixed(2));
-  const capitalGainsTaxPayable = Number((combinedMarginalRate * BB * 0.50).toFixed(2));
+  // Unused deductions generate a Non-Capital Loss eligible for 3-year carry-back
+  const totalDeductionsUsedY0 = ceeUsedY0 + feeUsedY0;
+  const excessDeductions = Math.max(0, Number((ceeBase + CC - totalDeductionsUsedY0).toFixed(2)));
 
-  // Carry Back Engine
-  let carryBackDetails: CarryBackDetails = {
+  // Carry-Back Engine
+  const carryBackDetails: CarryBackDetails = {
     ceeCarriedBack: 0,
     itcCarriedBack: 0,
     refundFromYearMinus1: 0,
     refundFromYearMinus2: 0,
     refundFromYearMinus3: 0,
-    totalRetroactiveRefund: 0
+    totalRetroactiveRefund: 0,
   };
 
   let netTaxSavings2026 = Number((
-    totalCeeSavingsY0 +
+    federalCeeSavings +
+    provincialCeeSavings +
+    feeTaxBenefit +
     DD +
     provincialItc -
     capitalGainsTaxPayable
   ).toFixed(2));
 
   if (enableRetroactive) {
-    let remainingLoss = excessCee;
-    
-    // 1. CEE Carry Back
+    let remainingLoss = excessDeductions;
+
+    // 1. Apply Non-Capital Loss to highest-income prior years first (max 3 years back)
     const pastYears = [
-      { year: 1, income: incomeYearMinus1 },
-      { year: 2, income: incomeYearMinus2 },
-      { year: 3, income: incomeYearMinus3 }
-    ];
-    
-    // Optimize: sort by highest income to wipe out top brackets first
-    pastYears.sort((a, b) => b.income - a.income);
+      { year: 1, income: incomeYearMinus1, lossApplied: 0 },
+      { year: 2, income: incomeYearMinus2, lossApplied: 0 },
+      { year: 3, income: incomeYearMinus3, lossApplied: 0 },
+    ].sort((a, b) => b.income - a.income);
 
     for (const py of pastYears) {
       if (remainingLoss > 0 && py.income > 0) {
         const lossApplied = Math.min(remainingLoss, py.income);
         const refund = calculateTaxSavings(py.income, lossApplied, province);
-        
+
         remainingLoss -= lossApplied;
-        carryBackDetails.ceeCarriedBack += lossApplied;
-        carryBackDetails.totalRetroactiveRefund += refund;
-        
-        if (py.year === 1) carryBackDetails.refundFromYearMinus1 += refund;
-        if (py.year === 2) carryBackDetails.refundFromYearMinus2 += refund;
-        if (py.year === 3) carryBackDetails.refundFromYearMinus3 += refund;
+        py.lossApplied = lossApplied;
+        carryBackDetails.ceeCarriedBack = Number((carryBackDetails.ceeCarriedBack + lossApplied).toFixed(2));
+        carryBackDetails.totalRetroactiveRefund = Number((carryBackDetails.totalRetroactiveRefund + refund).toFixed(2));
+
+        if (py.year === 1) carryBackDetails.refundFromYearMinus1 = Number((carryBackDetails.refundFromYearMinus1 + refund).toFixed(2));
+        if (py.year === 2) carryBackDetails.refundFromYearMinus2 = Number((carryBackDetails.refundFromYearMinus2 + refund).toFixed(2));
+        if (py.year === 3) carryBackDetails.refundFromYearMinus3 = Number((carryBackDetails.refundFromYearMinus3 + refund).toFixed(2));
       }
     }
 
-    // 2. ITC Carry Back
-    const estimatedY0Tax = estimateTotalTax(estimatedIncome - ceeUsedY0, province) + capitalGainsTaxPayable;
+    // 2. Cap Y0 ITC at Y0 tax payable after deductions, then carry excess ITCs back up to 3 years
+    const y0TaxableAfterDeductions = Math.max(0, grossIncomeWithCapGain - totalDeductionsUsedY0);
+    const estimatedY0Tax = estimateTotalTax(y0TaxableAfterDeductions, province);
     const itcAvailable = DD + provincialItc;
     const itcUsedY0 = Math.min(itcAvailable, estimatedY0Tax);
-    const excessItc = Math.max(0, itcAvailable - estimatedY0Tax);
+    const excessItc = Math.max(0, Number((itcAvailable - itcUsedY0).toFixed(2)));
 
-    netTaxSavings2026 = Number((totalCeeSavingsY0 + itcUsedY0 - capitalGainsTaxPayable).toFixed(2));
+    netTaxSavings2026 = Number((
+      federalCeeSavings +
+      provincialCeeSavings +
+      feeTaxBenefit +
+      itcUsedY0 -
+      capitalGainsTaxPayable
+    ).toFixed(2));
 
     if (excessItc > 0) {
       let remainingItc = excessItc;
       for (const py of pastYears) {
         if (remainingItc > 0 && py.income > 0) {
-          const ceeAppliedToThisYear = (carryBackDetails.ceeCarriedBack > 0) ? Math.min(py.income, excessCee) : 0;
-          const taxRemaining = estimateTotalTax(py.income - ceeAppliedToThisYear, province);
-          
+          const taxRemaining = estimateTotalTax(Math.max(0, py.income - py.lossApplied), province);
           const itcApplied = Math.min(remainingItc, taxRemaining);
-          remainingItc -= itcApplied;
-          carryBackDetails.itcCarriedBack += itcApplied;
-          carryBackDetails.totalRetroactiveRefund += itcApplied;
-          
-          if (py.year === 1) carryBackDetails.refundFromYearMinus1 += itcApplied;
-          if (py.year === 2) carryBackDetails.refundFromYearMinus2 += itcApplied;
-          if (py.year === 3) carryBackDetails.refundFromYearMinus3 += itcApplied;
+
+          remainingItc = Number((remainingItc - itcApplied).toFixed(2));
+          carryBackDetails.itcCarriedBack = Number((carryBackDetails.itcCarriedBack + itcApplied).toFixed(2));
+          carryBackDetails.totalRetroactiveRefund = Number((carryBackDetails.totalRetroactiveRefund + itcApplied).toFixed(2));
+
+          if (py.year === 1) carryBackDetails.refundFromYearMinus1 = Number((carryBackDetails.refundFromYearMinus1 + itcApplied).toFixed(2));
+          if (py.year === 2) carryBackDetails.refundFromYearMinus2 = Number((carryBackDetails.refundFromYearMinus2 + itcApplied).toFixed(2));
+          if (py.year === 3) carryBackDetails.refundFromYearMinus3 = Number((carryBackDetails.refundFromYearMinus3 + itcApplied).toFixed(2));
         }
       }
     }
   }
 
   const profit2026 = Number((netTaxSavings2026 + carryBackDetails.totalRetroactiveRefund - netCashOutlay).toFixed(2));
-  const afterTaxReturn2026 = netCashOutlay > 0 
+  const afterTaxReturn2026 = netCashOutlay > 0
     ? Number(((profit2026 / netCashOutlay) * 100).toFixed(1))
     : 0;
 
@@ -225,6 +244,8 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
     federalItc: DD,
     netCashOutlay,
     netTaxSavings2026: netTaxSavings2026 + carryBackDetails.totalRetroactiveRefund,
+    priorYearItcInclusion,
+    otherCapitalGains,
   });
 
   return {
@@ -256,4 +277,50 @@ export function calculateFlowThrough(inputs: CalculatorInputs): FlowThroughOutpu
     carryBackDetails: enableRetroactive ? carryBackDetails : undefined,
     reinvestmentDetails,
   };
+}
+
+/**
+ * Finds the maximum initial cash commitment (rounded down to the nearest $1,000, capped at current-year income)
+ * before triggering 2024 Bill C-69 Alternative Minimum Tax (AMT).
+ */
+export function findMaxAmtSafePurchase(inputs: CalculatorInputs): number {
+  const maxCap = Math.floor(Math.max(0, inputs.estimatedIncome) / 1000) * 1000;
+  if (maxCap <= 0) {
+    return 0;
+  }
+
+  const evaluatesToAmt = (amount: number): boolean =>
+    calculateFlowThrough({
+      ...inputs,
+      purchaseAmount: amount,
+      liquidityProceedsOverride: undefined,
+      feeAmountOverride: undefined,
+    }).amt.isAmtTriggered;
+
+  if (evaluatesToAmt(0)) {
+    return 0;
+  }
+
+  // Coarse upward scan in $5,000 increments to find the first AMT trigger boundary reliably
+  let lastSafe = 0;
+  let firstTrigger = maxCap + 1000;
+  for (let amt = 5000; amt <= maxCap; amt += 5000) {
+    if (evaluatesToAmt(amt)) {
+      firstTrigger = amt;
+      break;
+    }
+    lastSafe = amt;
+  }
+
+  // Refine in $1,000 steps between lastSafe and min(firstTrigger, maxCap)
+  const upperBound = Math.min(firstTrigger, maxCap);
+  let exactSafe = lastSafe;
+  for (let amt = lastSafe + 1000; amt <= upperBound; amt += 1000) {
+    if (evaluatesToAmt(amt)) {
+      break;
+    }
+    exactSafe = amt;
+  }
+
+  return exactSafe;
 }

@@ -83,6 +83,8 @@ export interface AmtInputs {
   federalItc: number; // DD
   netCashOutlay: number;
   netTaxSavings2026: number;
+  priorYearItcInclusion?: number;
+  otherCapitalGains?: number;
 }
 
 /**
@@ -98,14 +100,17 @@ export function calculateAmt(inputs: AmtInputs): AmtCalculationResult {
     federalItc: DD,
     netCashOutlay,
     netTaxSavings2026,
+    priorYearItcInclusion = 0,
+    otherCapitalGains = 0,
   } = inputs;
 
   // 1. Regular Tax Calculation on Post-Investment Taxable Income
-  const taxableCapGain = BB * 0.50;
+  const effectiveRegularIncome = estimatedIncome + priorYearItcInclusion;
+  const taxableCapGain = (BB + otherCapitalGains) * 0.50;
   const ceeDeduction = AA;
   const feeDeduction = CC;
 
-  const regularTaxableIncome = Math.max(0, estimatedIncome + taxableCapGain - ceeDeduction - feeDeduction);
+  const regularTaxableIncome = Math.max(0, effectiveRegularIncome + taxableCapGain - ceeDeduction - feeDeduction);
 
   const grossFedRegularTax = calculateFederalRegularTax(regularTaxableIncome);
   // Basic personal amount credit (~$15,705 * 15% = $2,355.75)
@@ -117,12 +122,12 @@ export function calculateAmt(inputs: AmtInputs): AmtCalculationResult {
   const totalRegularTax = Number((regularFederalTax + regularProvincialTax).toFixed(2));
 
   // 2. AMT Calculation (Bill C-69 2024+ Rules)
-  // - 100% Capital Gains inclusion (full BB included)
+  // - 100% Capital Gains inclusion (full BB + other realized capital gains included)
   // - 50% limit on CEE deduction (50% added back)
   // - 50% limit on fees/carrying charges (50% added back)
   const amtAdjustedTaxableIncome = Math.max(
     0,
-    estimatedIncome + (1.00 * BB) - (0.50 * ceeDeduction) - (0.50 * feeDeduction)
+    effectiveRegularIncome + (1.00 * (BB + otherCapitalGains)) - (0.50 * ceeDeduction) - (0.50 * feeDeduction)
   );
 
   const amtExemption = AMT_FEDERAL_EXEMPTION;

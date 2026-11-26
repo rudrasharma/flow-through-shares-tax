@@ -9,6 +9,55 @@ export interface ProvinceInfo {
 
 export type ExplorationCreditType = 'critical_mineral' | 'standard_mineral' | 'none';
 
+export type DealArchetypeId = 'critical_mineral_30' | 'standard_mineral_15';
+
+export interface DealArchetype {
+  id: DealArchetypeId;
+  label: string;
+  shortLabel: string;
+  creditType: ExplorationCreditType;
+  federalItcRate: number;
+  defaultLiquidityFactor: number;
+  defaultFeeRate: number;
+  description: string;
+}
+
+export const DEAL_ARCHETYPES: Record<DealArchetypeId, DealArchetype> = {
+  critical_mineral_30: {
+    id: 'critical_mineral_30',
+    label: 'Critical Mineral (30% CMETC)',
+    shortLabel: '30% CMETC',
+    creditType: 'critical_mineral',
+    federalItcRate: 0.30,
+    defaultLiquidityFactor: 1.50,
+    defaultFeeRate: 0.102245,
+    description: 'Higher federal tax credit (30% CMETC), typical ~33% liquidity discount & ~10.22% fees.',
+  },
+  standard_mineral_15: {
+    id: 'standard_mineral_15',
+    label: 'Standard Mineral (15% METC)',
+    shortLabel: '15% METC',
+    creditType: 'standard_mineral',
+    federalItcRate: 0.15,
+    defaultLiquidityFactor: 1.4149,
+    defaultFeeRate: 0.0962,
+    description: 'More common grassroots mineral deal (15% METC), tighter ~29% liquidity discount & ~9.62% fees.',
+  },
+};
+
+export interface CompensationBreakdown {
+  baseSalary: number;
+  cashBonus: number;
+  rsuVesting: number;
+}
+
+export interface RsuTaxBiteAnalysis {
+  totalTaxWithoutRsu: number;
+  totalTaxWithRsu: number;
+  rsuIncrementalTax: number;
+  effectiveRsuTaxRate: number;
+}
+
 export interface ReinvestmentRound {
   roundNumber: number; // 1 = initial, 2 = month 2 reinvestment, etc.
   monthLabel: string; // e.g. "Month 1 (Initial)", "Month 2 (Reinvested)"
@@ -44,6 +93,10 @@ export interface CalculatorInputs {
   incomeYearMinus1?: number; // 2025
   incomeYearMinus2?: number; // 2024
   incomeYearMinus3?: number; // 2023
+
+  // Repeat-buyer & external 2026 tax context (optional)
+  priorYearItcInclusion?: number; // Prior year's federal ITC added to this year's income
+  otherCapitalGains?: number; // Other realized 2026 capital gains (50% regular / 100% AMT inclusion)
 
   // Advanced deal term overrides (optional)
   liquidityFactor?: number; // default 1.50 (BB = AA / 1.50)
