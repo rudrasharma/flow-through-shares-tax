@@ -6,22 +6,35 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
       colors: {
-        brand: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          500: '#22c55e',
-          600: '#16a34a',
-          700: '#15803d',
-          800: '#166534',
-          900: '#14532d',
+        paper: {
+          DEFAULT: '#F7F6F2',
+          subtle: '#F1EFE9',
+          surface: '#FFFFFF',
+          border: '#E6E4DD',
+          borderStrong: '#D5D2C8',
+        },
+        ink: {
+          DEFAULT: '#141413',
+          secondary: '#4B4A45',
+          muted: '#6F6D66',
         },
         navy: {
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#020617',
-        }
-      }
+          700: '#334155',
+          800: '#1E293B',
+          900: '#172030',
+          950: '#0F172A',
+        },
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(20, 20, 19, 0.04), 0 8px 24px -14px rgba(20, 20, 19, 0.08)',
+        elevated: '0 4px 12px rgba(20, 20, 19, 0.06), 0 18px 36px -18px rgba(20, 20, 19, 0.12)',
+      },
     },
   },
   plugins: [],

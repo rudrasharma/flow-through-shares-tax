@@ -49,8 +49,9 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
       money: `+${fmt(grossTaxIncentives)} gross credits/deductions`,
       why: 'Under Income Tax Act ss. 66(12.6) & 127(9), Canada lets resource companies renounce 100% of qualifying exploration spend (CEE) and pass through 15%–30% federal tax credits to domestic taxpayers instead of paying direct government grants.',
       icon: Building2,
-      accent: 'text-emerald-400',
-      border: 'border-emerald-500/30',
+      accent: 'text-[#0F766E]',
+      border: 'border-[#E6E4DD]',
+      pillBg: 'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4]',
     },
     {
       role: '2. Junior Exploration Co.',
@@ -58,8 +59,9 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
       money: `${fmt(outputs.purchaseAmount)} issued`,
       why: 'Early-stage drillers have zero revenue, so multi-million-dollar exploration deductions sit unused on their books. By flowing them through to high-tax-bracket earners, they issue shares at a premium rather than diluting shareholders at rock-bottom prices.',
       icon: Pickaxe,
-      accent: 'text-amber-400',
-      border: 'border-amber-500/30',
+      accent: 'text-[#B45309]',
+      border: 'border-[#E6E4DD]',
+      pillBg: 'bg-[#FAF9F6] text-[#141413] border-[#E6E4DD]',
     },
     {
       role: '3. Institutional Liquidity Buyer',
@@ -67,8 +69,9 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
       money: `-${fmt(discountAmount)} (~${discountPct}%) discount`,
       why: 'Private placement shares carry a statutory 4-month securities hold. An institutional buyer or resource fund buys your shares on Day 1 at ~29%–33% below subscription price, absorbing 100% of the 4-month price risk in exchange for that built-in discount.',
       icon: Handshake,
-      accent: 'text-sky-400',
-      border: 'border-sky-500/30',
+      accent: 'text-[#1E293B]',
+      border: 'border-[#E6E4DD]',
+      pillBg: 'bg-[#FAF9F6] text-[#4B4A45] border-[#E6E4DD]',
     },
     {
       role: '4. Regulated Dealer (EMD)',
@@ -76,8 +79,9 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
       money: `-${fmt(outputs.feesPayable)} fees (CC)`,
       why: 'An Exempt Market Dealer handles issuer due diligence, NI 45-106 compliance, FINTRAC KYC/AML, escrow settlement, and institutional block placement—charging ~9.6%–10.2% (and disclosing any referral splits, often ~30% of net commission).',
       icon: Scale,
-      accent: 'text-indigo-400',
-      border: 'border-indigo-500/30',
+      accent: 'text-[#4B4A45]',
+      border: 'border-[#E6E4DD]',
+      pillBg: 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]',
     },
     {
       role: '5. You (RSU Earner)',
@@ -85,8 +89,9 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
       money: `+${fmt(outputs.overallProfit)} net (post-Y2)`,
       why: `Your tax savings (${fmt(grossTaxIncentives)}) exceed the liquidity discount + fees + capital gains tax (${fmt(outputs.capitalGainsTaxPayable)}) + Year-2 credit inclusion (${fmt(outputs.taxOnItcInclusion2027)}). Nobody is giving free money—everyone is pricing a different asset.`,
       icon: UserCheck,
-      accent: 'text-emerald-300',
-      border: 'border-emerald-400/50',
+      accent: 'text-[#0F766E]',
+      border: 'border-[#99F6E4]',
+      pillBg: 'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4]',
     },
   ];
 
@@ -146,26 +151,26 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Calm Header */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Calm Editorial Header */}
+      <div className="bg-white border border-[#E6E4DD] rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-card">
         <div className="space-y-2 max-w-3xl">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
             Skeptic&apos;s Breakdown
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#141413] tracking-tight">
             Why Does This Look Sketchy—And Where Does the Return Actually Come From?
           </h2>
-          <p className="text-sm text-slate-400 leading-relaxed">
+          <p className="text-sm text-[#4B4A45] leading-relaxed">
             Any high-earning engineer seeing a 25%–60% tax return immediately asks:{' '}
-            <em className="text-slate-200">&ldquo;If there&apos;s no free lunch in finance, who is on the other side of this trade?&rdquo;</em>{' '}
-            Below is the exact dollar split using your live scenario ({fmt(outputs.initialCapitalCommitted)} initial wire), plus why the DocuSign legal packet reads the way it does.
+            <em className="text-[#141413] font-medium">&ldquo;If there&apos;s no free lunch in finance, who is on the other side of this trade?&rdquo;</em>{' '}
+            Below is the exact dollar split using your live scenario (<span className="tabular-nums font-semibold text-[#141413]">{fmt(outputs.initialCapitalCommitted)}</span> initial wire), plus why the DocuSign legal packet reads the way it does.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onGoToCalculator}
-          className="self-start md:self-center shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 transition-colors"
+          className="self-start md:self-center shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1E293B] hover:bg-[#0F172A] text-xs font-semibold text-white transition-colors shadow-xs"
         >
           <span>Back to Calculator</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -175,11 +180,12 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
       {/* Section 1: Follow the Money Live Economics */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#4B4A45]">
             1. Follow the Money (Live Numbers From Your Scenario)
           </h3>
-          <span className="text-xs text-slate-400 font-mono">
-            Cumulative Shares: {fmt(outputs.purchaseAmount)} | Sale Proceeds: {fmt(outputs.liquidityProceeds)}
+          <span className="text-xs text-[#6F6D66] tabular-nums font-medium">
+            Cumulative Shares: <strong className="text-[#141413]">{fmt(outputs.purchaseAmount)}</strong> · Sale Proceeds:{' '}
+            <strong className="text-[#141413]">{fmt(outputs.liquidityProceeds)}</strong>
           </span>
         </div>
 
@@ -189,20 +195,20 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
             return (
               <div
                 key={idx}
-                className={`bg-slate-900 border ${p.border} rounded-2xl p-4 flex flex-col justify-between space-y-3`}
+                className={`bg-white border ${p.border} rounded-2xl p-4 flex flex-col justify-between space-y-3 shadow-card`}
               >
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <span className={`text-[11px] font-bold uppercase tracking-wider leading-tight ${p.accent}`}>
                       {p.role}
                     </span>
                     <Icon className={`w-4 h-4 ${p.accent} shrink-0`} />
                   </div>
-                  <h4 className="text-xs font-bold text-white">{p.headline}</h4>
-                  <div className="text-xs font-mono font-bold text-slate-200 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800">
+                  <h4 className="text-sm font-bold text-[#141413] leading-snug">{p.headline}</h4>
+                  <div className={`text-xs tabular-nums font-bold px-2.5 py-1.5 rounded-lg border ${p.pillBg}`}>
                     {p.money}
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">{p.why}</p>
+                  <p className="text-xs text-[#4B4A45] leading-relaxed">{p.why}</p>
                 </div>
               </div>
             );
@@ -211,53 +217,53 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
       </div>
 
       {/* Section 2: Scary DocuSign Clause Decoder */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider">
+      <div className="bg-white border border-[#E6E4DD] rounded-3xl p-6 sm:p-7 space-y-5 shadow-card">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-[#B45309] font-bold text-xs uppercase tracking-wider">
             <FileWarning className="w-4 h-4" />
             <span>2. Why the Paperwork Looks Like a Scam (DocuSign Decoder)</span>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs sm:text-sm text-[#4B4A45]">
             If you ever review a standard 30+ page Canadian flow-through subscription packet, you will encounter these 4 alarming disclosures. Click each to see what it legally means:
           </p>
         </div>
 
-        <div className="divide-y divide-slate-800">
+        <div className="divide-y divide-[#E6E4DD]">
           {scaryClauses.map((c, idx) => {
             const isOpen = openClause === idx;
             return (
-              <div key={idx} className="py-3.5">
+              <div key={idx} className="py-4">
                 <button
                   type="button"
                   onClick={() => setOpenClause(isOpen ? -1 : idx)}
                   className="w-full text-left flex items-center justify-between gap-3 group"
                 >
                   <div>
-                    <div className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                    <div className="text-sm font-bold text-[#141413] group-hover:text-[#0F766E] transition-colors">
                       {c.title}
                     </div>
-                    <div className="text-[11px] font-mono text-slate-500 mt-0.5">{c.citation}</div>
+                    <div className="text-xs font-mono text-[#6F6D66] mt-0.5">{c.citation}</div>
                   </div>
                   {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                    <ChevronUp className="w-4 h-4 text-[#6F6D66] shrink-0" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                    <ChevronDown className="w-4 h-4 text-[#6F6D66] shrink-0" />
                   )}
                 </button>
 
                 {isOpen && (
-                  <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs animate-in fade-in duration-200">
-                    <div className="bg-rose-950/20 border border-rose-900/40 rounded-xl p-3.5 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 block">
+                  <div className="mt-3.5 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs animate-in fade-in duration-200">
+                    <div className="bg-[#FFF1F2] border border-[#FECDD3] rounded-2xl p-4 space-y-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#BE123C] block">
                         Why It Looks Sketchy
                       </span>
-                      <p className="text-slate-300 leading-relaxed">{c.looksLike}</p>
+                      <p className="text-[#4B4A45] leading-relaxed">{c.looksLike}</p>
                     </div>
-                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">
+                    <div className="bg-[#F0FDFA] border border-[#99F6E4] rounded-2xl p-4 space-y-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E] block">
                         Legal Reality
                       </span>
-                      <p className="text-slate-300 leading-relaxed">{c.reality}</p>
+                      <p className="text-[#115E59] leading-relaxed">{c.reality}</p>
                     </div>
                   </div>
                 )}
@@ -270,14 +276,14 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
       {/* Section 3: The 4 Real Risks (No BS) */}
       <div className="space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-amber-400" />
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#4B4A45] flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-[#B45309]" />
             <span>3. The 4 Real Risks That Actually Exist</span>
           </h3>
           <button
             type="button"
             onClick={onGoToClosing}
-            className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+            className="text-xs font-semibold text-[#0F766E] hover:text-[#115E59] inline-flex items-center gap-1"
           >
             <span>See Eligibility &amp; Closing Mechanics</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -286,17 +292,17 @@ export const SkepticsGuideView: React.FC<SkepticsGuideViewProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {realRisks.map((r, idx) => (
-            <div key={idx} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
+            <div key={idx} className="bg-white border border-[#E6E4DD] rounded-2xl p-5 space-y-2.5 shadow-card">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                <h4 className="text-sm font-bold text-[#141413] flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" />
                   <span>{r.title}</span>
                 </h4>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300 shrink-0">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FAF9F6] border border-[#E6E4DD] text-[#4B4A45] shrink-0">
                   {r.severity}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">{r.desc}</p>
+              <p className="text-xs text-[#4B4A45] leading-relaxed">{r.desc}</p>
             </div>
           ))}
         </div>

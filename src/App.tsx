@@ -62,7 +62,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
+    <div className="min-h-screen bg-[#F7F6F2] text-[#141413] flex flex-col font-sans pb-20 lg:pb-0">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -97,15 +97,15 @@ export function App() {
         {activeTab === 'faq' && <ComprehensiveFaqView />}
       </main>
 
-      <footer className="border-t border-slate-800/90 bg-slate-950 py-5 text-slate-400 text-xs mt-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+      <footer className="border-t border-[#E6E4DD] bg-[#F1EFE9]/70 py-6 text-[#6F6D66] text-xs mt-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-emerald-400 shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-[#0F766E] shrink-0" />
             <span>
               Educational tax estimator modeled on Canadian Income Tax Act ss. 66(12.6), 127(9), 127.5 (Bill C-69 AMT) &amp; 237.1. Not tax, legal, or investment advice.
             </span>
           </div>
-          <span className="text-[11px] text-slate-500 shrink-0">
+          <span className="text-xs text-[#6F6D66] shrink-0 font-medium">
             Consult a qualified Canadian CPA before transacting.
           </span>
         </div>

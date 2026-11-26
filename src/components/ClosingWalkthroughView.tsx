@@ -142,16 +142,16 @@ export const ClosingWalkthroughView: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Section 1: Accredited Investor Eligibility Checker */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-          <div className="space-y-1 max-w-2xl">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+      <div className="bg-white border border-[#E6E4DD] rounded-3xl p-6 sm:p-7 space-y-6 shadow-card">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E6E4DD] pb-5">
+          <div className="space-y-1.5 max-w-2xl">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
               NI 45-106 Eligibility Check
             </span>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-white">
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#141413]">
               Do You Qualify as an &ldquo;Accredited Investor&rdquo; (Tech / RSU Edition)?
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs sm:text-sm text-[#4B4A45]">
               Private-placement flow-through shares are restricted to Accredited Investors in Canada. Check any statement below that applies to you:
             </p>
           </div>
@@ -159,18 +159,18 @@ export const ClosingWalkthroughView: React.FC = () => {
           <div
             className={`px-4 py-2.5 rounded-2xl border text-xs font-bold flex items-center gap-2 shrink-0 ${
               qualifiesAccredited
-                ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
-                : 'bg-slate-950 border-slate-700 text-slate-300'
+                ? 'bg-[#F0FDFA] border-[#99F6E4] text-[#0F766E]'
+                : 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
             }`}
           >
             {qualifiesAccredited ? (
               <>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-[#0F766E]" />
                 <span>Meets Accredited Investor Criteria</span>
               </>
             ) : (
               <>
-                <AlertCircle className="w-4 h-4 text-amber-400" />
+                <AlertCircle className="w-4 h-4 text-[#B45309]" />
                 <span>Does Not Meet Standard Criteria</span>
               </>
             )}
@@ -208,22 +208,22 @@ export const ClosingWalkthroughView: React.FC = () => {
                 onClick={() => setChecks({ ...checks, [item.key]: !checked })}
                 className={`text-left p-4 rounded-2xl border transition-all flex items-start gap-3 ${
                   checked
-                    ? 'bg-emerald-950/20 border-emerald-500/40'
-                    : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                    ? 'bg-[#F0FDFA] border-[#99F6E4]'
+                    : 'bg-[#FAF9F6] border-[#E6E4DD] hover:border-[#B9B5A8]'
                 }`}
               >
                 <div
-                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 text-xs ${
                     checked
-                      ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold'
-                      : 'bg-slate-900 border-slate-700 text-transparent'
+                      ? 'bg-[#0F766E] border-[#0F766E] text-white font-bold'
+                      : 'bg-white border-[#D5D2C8] text-transparent'
                   }`}
                 >
                   ✓
                 </div>
                 <div className="space-y-1">
-                  <div className="font-bold text-white">{item.title}</div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">{item.sub}</p>
+                  <div className="font-bold text-[#141413]">{item.title}</div>
+                  <p className="text-xs text-[#4B4A45] leading-relaxed">{item.sub}</p>
                 </div>
               </button>
             );
@@ -231,28 +231,28 @@ export const ClosingWalkthroughView: React.FC = () => {
         </div>
 
         {/* Public Tech Insider Clarification */}
-        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex items-start gap-3 text-xs text-slate-300">
-          <Building className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+        <div className="bg-[#FAF9F6] border border-[#E6E4DD] rounded-2xl p-4 flex items-start gap-3 text-xs text-[#4B4A45]">
+          <Building className="w-4 h-4 text-[#1E293B] shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong className="text-white">Note on the &ldquo;Public Company Insider&rdquo; KYC Question:</strong>{' '}
+            <strong className="text-[#141413]">Note on the &ldquo;Public Company Insider&rdquo; KYC Question:</strong>{' '}
             Working as a software engineer or manager with RSUs at a publicly traded tech company does <strong>not</strong> make you a corporate officer, director, or 10%+ voting shareholder on Schedule B—unless you hold an actual executive officer/board role at a public issuer (or specifically own shares in the junior mining issuer). However, still check your employer&apos;s personal trading / pre-clearance policy if unsure.
           </p>
         </div>
       </div>
 
       {/* Section 2: Pre-Flight Readiness Checklist */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div className="bg-white border border-[#E6E4DD] rounded-3xl p-6 sm:p-7 space-y-5 shadow-card">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6E4DD] pb-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#B45309]">
               <CalendarClock className="w-4 h-4" />
               <span>Pre-Flight Readiness Checklist</span>
             </div>
-            <h3 className="text-lg font-extrabold text-white">
+            <h3 className="font-display text-lg font-extrabold text-[#141413]">
               What a First-Time T4 Employee Needs Ready Before Participating
             </h3>
           </div>
-          <span className="self-start sm:self-center text-xs font-mono font-bold px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-emerald-400">
+          <span className="self-start sm:self-center text-xs tabular-nums font-bold px-3.5 py-1.5 rounded-full bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E]">
             {preflightDoneCount} / {preflightItems.length} Ready
           </span>
         </div>
@@ -265,24 +265,24 @@ export const ClosingWalkthroughView: React.FC = () => {
                 key={item.key}
                 type="button"
                 onClick={() => setPreflight((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
-                className={`text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
+                className={`text-left p-4 rounded-2xl border transition-all flex items-start gap-3 ${
                   done
-                    ? 'bg-emerald-950/20 border-emerald-500/40'
-                    : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                    ? 'bg-[#F0FDFA] border-[#99F6E4]'
+                    : 'bg-[#FAF9F6] border-[#E6E4DD] hover:border-[#B9B5A8]'
                 }`}
               >
                 <div
-                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 text-xs ${
                     done
-                      ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold'
-                      : 'bg-slate-900 border-slate-700 text-transparent'
+                      ? 'bg-[#0F766E] border-[#0F766E] text-white font-bold'
+                      : 'bg-white border-[#D5D2C8] text-transparent'
                   }`}
                 >
                   ✓
                 </div>
-                <div className="space-y-0.5">
-                  <div className={`font-bold ${done ? 'text-emerald-300' : 'text-white'}`}>{item.title}</div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">{item.sub}</p>
+                <div className="space-y-1">
+                  <div className={`font-bold ${done ? 'text-[#0F766E]' : 'text-[#141413]'}`}>{item.title}</div>
+                  <p className="text-xs text-[#4B4A45] leading-relaxed">{item.sub}</p>
                 </div>
               </button>
             );
@@ -292,8 +292,8 @@ export const ClosingWalkthroughView: React.FC = () => {
 
       {/* Section 3: End-to-End Closing Timeline */}
       <div className="space-y-4">
-        <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-300">
-          <ClipboardCheck className="w-4 h-4 text-emerald-400" />
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4B4A45]">
+          <ClipboardCheck className="w-4 h-4 text-[#0F766E]" />
           <span>Real-World Closing &amp; Funding Sequence</span>
         </div>
 
@@ -301,45 +301,45 @@ export const ClosingWalkthroughView: React.FC = () => {
           {closingSteps.map((s) => (
             <div
               key={s.step}
-              className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-3"
+              className="bg-white border border-[#E6E4DD] rounded-2xl p-5 flex flex-col justify-between space-y-3 shadow-card"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold uppercase tracking-wider text-[#0F766E] bg-[#F0FDFA] px-2.5 py-0.5 rounded-full border border-[#99F6E4]">
                     {s.step}
                   </span>
-                  <span className="font-mono text-slate-400">{s.timing}</span>
+                  <span className="text-[#6F6D66] font-medium">{s.timing}</span>
                 </div>
-                <h3 className="text-sm font-bold text-white">{s.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{s.detail}</p>
+                <h3 className="text-sm font-bold text-[#141413]">{s.title}</h3>
+                <p className="text-xs text-[#4B4A45] leading-relaxed">{s.detail}</p>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Section 3: CRA Tax Filing Cheat Sheet */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
-        <div className="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
+      {/* Section 4: CRA Tax Filing Cheat Sheet */}
+      <div className="bg-white border border-[#E6E4DD] rounded-3xl overflow-hidden shadow-card">
+        <div className="px-6 py-4 bg-[#FAF9F6] border-b border-[#E6E4DD] flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-bold text-white">April CRA Tax Filing Cheat Sheet (Hand This to Your CPA)</h3>
+            <FileText className="w-4 h-4 text-[#0F766E]" />
+            <h3 className="text-sm font-bold text-[#141413]">April CRA Tax Filing Cheat Sheet (Hand This to Your CPA)</h3>
           </div>
-          <span className="text-[11px] text-slate-400 flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="text-xs text-[#6F6D66] flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
             All standard CRA / T1 forms
           </span>
         </div>
 
-        <div className="divide-y divide-slate-800 text-xs">
+        <div className="divide-y divide-[#E6E4DD] text-xs">
           {craForms.map((f) => (
             <div
               key={f.form}
-              className="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center hover:bg-slate-950/40 transition-colors"
+              className="px-6 py-4 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center hover:bg-[#FAF9F6] transition-colors"
             >
-              <div className="sm:col-span-3 font-mono font-bold text-emerald-300">{f.form}</div>
-              <div className="sm:col-span-3 font-semibold text-white">{f.purpose}</div>
-              <div className="sm:col-span-6 text-slate-400 leading-relaxed">{f.whatToEnter}</div>
+              <div className="sm:col-span-3 font-mono font-bold text-[#0F766E]">{f.form}</div>
+              <div className="sm:col-span-3 font-semibold text-[#141413]">{f.purpose}</div>
+              <div className="sm:col-span-6 text-[#4B4A45] leading-relaxed">{f.whatToEnter}</div>
             </div>
           ))}
         </div>

@@ -130,16 +130,16 @@ export const ComprehensiveFaqView: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5">
+      <div className="bg-white border border-[#E6E4DD] rounded-3xl p-6 sm:p-7 space-y-5 shadow-card">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-[#0F766E] text-xs font-bold uppercase tracking-wider">
             <HelpCircle className="w-4 h-4" />
             <span>Complete Reference FAQ</span>
           </div>
-          <h2 className="text-2xl font-extrabold text-white tracking-tight">
+          <h2 className="font-display text-2xl font-extrabold text-[#141413] tracking-tight">
             Wire Logistics, RSU Withholdings, Paperwork &amp; CRA Rules
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400">
+          <p className="text-xs sm:text-sm text-[#4B4A45]">
             Every real question first-time participants ask—including exact wire transfer &amp; bank draft rules from real closing packages.
           </p>
         </div>
@@ -147,13 +147,13 @@ export const ComprehensiveFaqView: React.FC = () => {
         {/* Search + Category Filter Pills */}
         <div className="space-y-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#8C897F] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search questions (e.g., wire, RSU, Tax Shelter ID, AMT, rollover, void cheque)..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:ring-1 focus:ring-emerald-500 outline-none"
+              className="w-full bg-[#FAF9F6] border border-[#E6E4DD] focus:border-[#1E293B] focus:bg-white rounded-xl py-2.5 pl-10 pr-4 text-sm text-[#141413] placeholder:text-[#8C897F] outline-none transition-colors"
             />
           </div>
 
@@ -166,10 +166,10 @@ export const ComprehensiveFaqView: React.FC = () => {
                   setSelectedCategory(cat);
                   setOpenIndex(0);
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                   selectedCategory === cat
-                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    ? 'bg-[#1E293B] border-[#1E293B] text-white'
+                    : 'bg-[#FAF9F6] border-[#E6E4DD] text-[#4B4A45] hover:text-[#141413] hover:border-[#B9B5A8]'
                 }`}
               >
                 {cat}
@@ -180,9 +180,9 @@ export const ComprehensiveFaqView: React.FC = () => {
       </div>
 
       {/* Accordion List */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl divide-y divide-slate-800 px-6">
+      <div className="bg-white border border-[#E6E4DD] rounded-3xl divide-y divide-[#E6E4DD] px-6 shadow-card">
         {filteredFaqs.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-400">
+          <div className="py-10 text-center text-sm text-[#6F6D66]">
             No matching questions found for &ldquo;{search}&rdquo;.
           </div>
         ) : (
@@ -196,21 +196,21 @@ export const ComprehensiveFaqView: React.FC = () => {
                   className="w-full text-left flex items-start justify-between gap-4 group"
                 >
                   <div className="space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
                       {item.category}
                     </span>
-                    <div className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                    <div className="text-sm font-bold text-[#141413] group-hover:text-[#0F766E] transition-colors">
                       {item.q}
                     </div>
                   </div>
                   {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                    <ChevronUp className="w-4 h-4 text-[#6F6D66] shrink-0 mt-1" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                    <ChevronDown className="w-4 h-4 text-[#6F6D66] shrink-0 mt-1" />
                   )}
                 </button>
                 {isOpen && (
-                  <p className="mt-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed pr-6 animate-in fade-in duration-150">
+                  <p className="mt-2.5 text-xs sm:text-sm text-[#4B4A45] leading-relaxed pr-6 animate-in fade-in duration-150">
                     {item.a}
                   </p>
                 )}
